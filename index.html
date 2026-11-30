@@ -76,6 +76,10 @@
             background-color: #0066cc;
             border-color: #0088ff;
         }
+        button.rings-active {
+            background-color: #1d4ed8;
+            border-color: #60a5fa;
+        }
         button.alerts-active {
             background-color: #b91c1c;
             border-color: #ef4444;
@@ -102,6 +106,21 @@
         .dark-osm-tiles {
             filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%);
         }
+        /* Range ring labels */
+        .range-ring-label {
+            background: rgba(17, 24, 39, 0.85);
+            border: 1px solid #60a5fa;
+            color: #93c5fd;
+            font-family: monospace;
+            font-size: 0.72rem;
+            font-weight: 600;
+            padding: 1px 5px;
+            border-radius: 3px;
+            box-shadow: none;
+        }
+        .range-ring-label::before {
+            display: none;
+        }
         /* Settings Drawer / Panel */
         .settings-panel {
             display: none;
@@ -114,7 +133,7 @@
             border-radius: 8px;
             padding: 14px 16px;
             z-index: 1002;
-            width: 310px;
+            width: 315px;
             max-width: calc(100vw - 70px);
             box-shadow: 0 6px 18px rgba(0,0,0,0.6);
             font-size: 0.84rem;
@@ -138,13 +157,28 @@
         .settings-section:last-child {
             margin-bottom: 0;
         }
-        .settings-section label {
+        .settings-section > label {
             display: block;
             font-size: 0.78rem;
             color: #9ca3af;
             margin-bottom: 6px;
             text-transform: uppercase;
             letter-spacing: 0.4px;
+        }
+        .checkbox-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.84rem;
+            color: #e5e7eb;
+            cursor: pointer;
+            margin-top: 8px;
+        }
+        .checkbox-row input[type="checkbox"] {
+            accent-color: #3b82f6;
+            width: 15px;
+            height: 15px;
+            cursor: pointer;
         }
         select {
             width: 100%;
@@ -180,9 +214,10 @@
             color: #93c5fd;
             font-family: monospace;
             background: #16161c;
-            padding: 5px 8px;
+            padding: 6px 8px;
             border-radius: 4px;
             border: 1px solid #2e2e38;
+            line-height: 1.45;
         }
         /* Pulsing Viewer Location Pin */
         .viewer-pin-wrapper {
@@ -400,6 +435,7 @@
         </div>
         <div class="view-toggle">
             <button id="btn-settings" onclick="toggleSettingsPanel()">&#9881; Settings</button>
+            <button id="btn-rings-toggle" class="rings-active" onclick="toggleRangeRings()">Range Rings: ON</button>
             <button id="btn-alerts-toggle" class="alerts-active" onclick="toggleAlertsLayer()">NWS Alerts: ON</button>
             <button id="btn-interactive" class="active" onclick="switchView('interactive')">Interactive Map</button>
             <button id="btn-nws" onclick="switchView('nws')">NWS Official Loop</button>
@@ -427,6 +463,10 @@
                     <option value="KTBW">KTBW — Tampa Bay / Ruskin, FL (West Central)</option>
                     <option value="KCLX">KCLX — Charleston, SC (Lowcountry / SE GA)</option>
                 </select>
+                <label class="checkbox-row">
+                    <input id="settings-rings-checkbox" type="checkbox" checked onchange="setRangeRingsVisible(this.checked)">
+                    <span>Show 50-mile and 100-mile range rings</span>
+                </label>
             </div>
 
             <div class="settings-section">
@@ -504,8 +544,11 @@
     
     <script>
         // ==========================================
-        // RADAR SITES CONFIGURATION
+        // RADAR SITES & LOCAL STORAGE CONFIGURATION
         // ==========================================
+        const STORAGE_KEY = "ne_fl_radar_prefs_v1";
+        const MILES_TO_METERS = 1609.344;
+
         const RADAR_SITES = {
             KJAX: { name: "Jacksonville, FL", coords: [30.4847, -81.7019], viewCoords: [30.15, -81.65], zoom: 8 },
             KVAX: { name: "Moody AFB / Valdosta, GA", coords: [30.8903, -83.0017], viewCoords: [30.89, -83.00], zoom: 8 },
@@ -515,10 +558,71 @@
             KCLX: { name: "Charleston, SC", coords: [32.6556, -81.0422], viewCoords: [32.66, -81.04], zoom: 8 }
         };
 
-        let currentStation = "KJAX";
+        function loadSavedPreferences() {
+            const defaults = {
+                station: "KJAX",
+                rangeRingsVisible: true,
+                pin: null
+            };
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return defaults;
+                const parsed = JSON.parse(raw);
+                const validStation = RADAR_SITES[parsed.station] ? parsed.station : defaults.station;
+                const validRings = typeof parsed.rangeRingsVisible === "boolean" ? parsed.rangeRingsVisible : defaults.rangeRingsVisible;
+                const validPin = (
+                    parsed.pin &&
+                    typeof parsed.pin.lat === "number" &&
+                    typeof parsed.pin.lng === "number" &&
+                    Number.isFinite(parsed.pin.lat) &&
+                    Number.isFinite(parsed.pin.lng)
+                ) ? {
+                    lat: parsed.pin.lat,
+                    lng: parsed.pin.lng,
+                    label: typeof parsed.pin.label === "string" ? parsed.pin.label : "Saved Viewer Location"
+                } : null;
 
-        // Initialize map centered on Northeast Florida
-        const map = L.map('map').setView(RADAR_SITES.KJAX.viewCoords, RADAR_SITES.KJAX.zoom);
+                return {
+                    station: validStation,
+                    rangeRingsVisible: validRings,
+                    pin: validPin
+                };
+            } catch (err) {
+                console.warn("Could not read saved preferences:", err);
+                return defaults;
+            }
+        }
+
+        function savePreferences(partialUpdate = {}) {
+            try {
+                const current = loadSavedPreferences();
+                const next = {
+                    station: partialUpdate.station !== undefined ? partialUpdate.station : currentStation,
+                    rangeRingsVisible: partialUpdate.rangeRingsVisible !== undefined ? partialUpdate.rangeRingsVisible : rangeRingsVisible,
+                    pin: partialUpdate.pin !== undefined ? partialUpdate.pin : (viewerMarker ? {
+                        lat: viewerMarker.getLatLng().lat,
+                        lng: viewerMarker.getLatLng().lng,
+                        label: savedPinLabel || "Viewer Location"
+                    } : current.pin)
+                };
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+            } catch (err) {
+                console.warn("Could not save preferences:", err);
+            }
+        }
+
+        const initialPrefs = loadSavedPreferences();
+        let currentStation = initialPrefs.station;
+        let savedPinLabel = initialPrefs.pin ? initialPrefs.pin.label : "Viewer Location";
+
+        // Initialize map centered on saved radar site (or default KJAX)
+        const initialSite = RADAR_SITES[currentStation];
+        const map = L.map('map').setView(initialSite.viewCoords, initialSite.zoom);
+
+        // Sync dropdown & header pill with initial station
+        document.getElementById('radar-site-select').value = currentStation;
+        document.getElementById('active-station-pill').innerHTML = `${currentStation} &bull; ${initialSite.name}`;
+        document.getElementById('nws-station-label').textContent = `Station ${currentStation}`;
 
         // Standard OpenStreetMap base layer with dark-mode CSS class
         L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -527,7 +631,10 @@
             className: 'dark-osm-tiles'
         }).addTo(map);
 
-        // Dedicated Leaflet pane above radar tiles so warning polygons remain crisp and clickable
+        // Dedicated Leaflet panes above radar tiles
+        map.createPane('ringsPane');
+        map.getPane('ringsPane').style.zIndex = 420;
+
         map.createPane('alertsPane');
         map.getPane('alertsPane').style.zIndex = 450;
 
@@ -558,6 +665,102 @@
         });
 
         // ==========================================
+        // 50-MILE & 100-MILE NEXRAD RANGE RINGS
+        // ==========================================
+        const RING_50_METERS = 50 * MILES_TO_METERS;
+        const RING_100_METERS = 100 * MILES_TO_METERS;
+
+        let rangeRingsGroup = L.layerGroup().addTo(map);
+        let rangeRingsVisible = initialPrefs.rangeRingsVisible;
+
+        function getPointDueNorth(lat, lng, distanceMeters) {
+            const earthRadiusMeters = 6378137;
+            const dLat = (distanceMeters / earthRadiusMeters) * (180 / Math.PI);
+            return [lat + dLat, lng];
+        }
+
+        function drawRangeRings() {
+            rangeRingsGroup.clearLayers();
+            const site = RADAR_SITES[currentStation];
+            if (!site) return;
+
+            const [lat, lng] = site.coords;
+
+            const ring50 = L.circle([lat, lng], {
+                pane: 'ringsPane',
+                radius: RING_50_METERS,
+                color: '#60a5fa',
+                weight: 1.5,
+                opacity: 0.75,
+                dashArray: '6, 6',
+                fill: false,
+                interactive: false
+            });
+
+            const ring100 = L.circle([lat, lng], {
+                pane: 'ringsPane',
+                radius: RING_100_METERS,
+                color: '#38bdf8',
+                weight: 1.5,
+                opacity: 0.65,
+                dashArray: '10, 6',
+                fill: false,
+                interactive: false
+            });
+
+            const label50 = L.tooltip({
+                permanent: true,
+                direction: 'top',
+                className: 'range-ring-label',
+                interactive: false
+            })
+                .setLatLng(getPointDueNorth(lat, lng, RING_50_METERS))
+                .setContent(`${currentStation} 50 mi`);
+
+            const label100 = L.tooltip({
+                permanent: true,
+                direction: 'top',
+                className: 'range-ring-label',
+                interactive: false
+            })
+                .setLatLng(getPointDueNorth(lat, lng, RING_100_METERS))
+                .setContent(`${currentStation} 100 mi`);
+
+            rangeRingsGroup.addLayer(ring50);
+            rangeRingsGroup.addLayer(ring100);
+            rangeRingsGroup.addLayer(label50);
+            rangeRingsGroup.addLayer(label100);
+        }
+
+        function setRangeRingsVisible(visible, shouldSave = true) {
+            rangeRingsVisible = Boolean(visible);
+            const btn = document.getElementById('btn-rings-toggle');
+            const checkbox = document.getElementById('settings-rings-checkbox');
+            checkbox.checked = rangeRingsVisible;
+
+            if (rangeRingsVisible) {
+                drawRangeRings();
+                if (!map.hasLayer(rangeRingsGroup)) {
+                    map.addLayer(rangeRingsGroup);
+                }
+                btn.textContent = "Range Rings: ON";
+                btn.classList.add('rings-active');
+            } else {
+                map.removeLayer(rangeRingsGroup);
+                btn.textContent = "Range Rings: OFF";
+                btn.classList.remove('rings-active');
+            }
+
+            if (shouldSave) {
+                savePreferences({ rangeRingsVisible });
+            }
+        }
+
+        function toggleRangeRings() {
+            setRangeRingsVisible(!rangeRingsVisible, true);
+        }
+
+        // ==========================================
         // SETTINGS PANEL & RADAR SITE SWITCHER
         // ==========================================
         function toggleSettingsPanel() {
@@ -567,18 +770,31 @@
             btn.classList.toggle('active', isOpen);
         }
 
-        function changeRadarSite(stationCode) {
+        function changeRadarSite(stationCode, shouldFly = true) {
             const site = RADAR_SITES[stationCode];
             if (!site) return;
 
             currentStation = stationCode;
+            document.getElementById('radar-site-select').value = stationCode;
             document.getElementById('active-station-pill').innerHTML = `${stationCode} &bull; ${site.name}`;
             document.getElementById('nws-station-label').textContent = `Station ${stationCode}`;
 
-            // Smoothly fly interactive map to the selected radar's coverage area
-            map.flyTo(site.viewCoords, site.zoom, { duration: 1.0 });
+            if (rangeRingsVisible) {
+                drawRangeRings();
+            }
 
-            // Update NWS GIF view if currently active
+            if (viewerMarker) {
+                const pos = viewerMarker.getLatLng();
+                updatePinDistanceDisplay(pos.lat, pos.lng, savedPinLabel);
+            }
+
+            if (shouldFly) {
+                map.flyTo(site.viewCoords, site.zoom, { duration: 1.0 });
+            } else {
+                map.setView(site.viewCoords, site.zoom);
+            }
+
+            savePreferences({ station: currentStation });
             refreshNWS();
         }
 
@@ -596,10 +812,38 @@
             popupAnchor: [0, -10]
         });
 
-        function placeViewerPin(lat, lng, labelText) {
+        function calculateDistanceMiles(lat, lng) {
+            const site = RADAR_SITES[currentStation];
+            if (!site) return null;
+            const meters = map.distance([lat, lng], site.coords);
+            return meters / MILES_TO_METERS;
+        }
+
+        function updatePinDistanceDisplay(lat, lng, labelText) {
+            const formattedCoords = `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+            const miles = calculateDistanceMiles(lat, lng);
+            const milesText = miles !== null ? `${miles.toFixed(1)} mi` : "N/A";
+            const activeTitle = labelText || savedPinLabel || "Viewer Location";
+
+            document.getElementById('viewer-location-status').innerHTML =
+                `Pin: ${formattedCoords}<br>Distance to ${currentStation}: <strong>${milesText}</strong>`;
+
+            if (viewerMarker) {
+                viewerMarker.setPopupContent(
+                    `<strong>${activeTitle}</strong><br>` +
+                    `Lat/Lng: ${formattedCoords}<br>` +
+                    `Distance to ${currentStation}: <strong>${milesText}</strong><br>` +
+                    `<small>Drag pin to adjust</small>`
+                );
+            }
+        }
+
+        function placeViewerPin(lat, lng, labelText, openPopupOnPlace = true, shouldSave = true) {
             if (viewerMarker) {
                 map.removeLayer(viewerMarker);
             }
+
+            savedPinLabel = labelText || "Viewer Location";
 
             viewerMarker = L.marker([lat, lng], {
                 icon: viewerPinIcon,
@@ -607,17 +851,26 @@
                 zIndexOffset: 1000
             }).addTo(map);
 
-            const formattedCoords = `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
-            viewerMarker.bindPopup(`<strong>${labelText}</strong><br>Lat/Lng: ${formattedCoords}<br><small>Drag pin to adjust</small>`).openPopup();
+            viewerMarker.bindPopup("");
+            updatePinDistanceDisplay(lat, lng, savedPinLabel);
+
+            if (openPopupOnPlace) {
+                viewerMarker.openPopup();
+            }
 
             viewerMarker.on('dragend', function (e) {
                 const pos = e.target.getLatLng();
-                const updatedCoords = `${pos.lat.toFixed(4)}, ${pos.lng.toFixed(4)}`;
-                document.getElementById('viewer-location-status').textContent = `Pin: ${updatedCoords}`;
-                viewerMarker.setPopupContent(`<strong>Viewer Location</strong><br>Lat/Lng: ${updatedCoords}<br><small>Drag pin to adjust</small>`);
+                updatePinDistanceDisplay(pos.lat, pos.lng, savedPinLabel);
+                savePreferences({
+                    pin: { lat: pos.lat, lng: pos.lng, label: savedPinLabel }
+                });
             });
 
-            document.getElementById('viewer-location-status').textContent = `Pin: ${formattedCoords}`;
+            if (shouldSave) {
+                savePreferences({
+                    pin: { lat, lng, label: savedPinLabel }
+                });
+            }
         }
 
         function toggleDropPinMode() {
@@ -638,7 +891,7 @@
 
         map.on('click', function (e) {
             if (!isDropPinMode) return;
-            placeViewerPin(e.latlng.lat, e.latlng.lng, "Viewer Location (Custom Pin)");
+            placeViewerPin(e.latlng.lat, e.latlng.lng, "Viewer Location (Custom Pin)", true, true);
             toggleDropPinMode();
         });
 
@@ -654,7 +907,7 @@
                 (position) => {
                     const lat = position.coords.latitude;
                     const lng = position.coords.longitude;
-                    placeViewerPin(lat, lng, "Your Current Location");
+                    placeViewerPin(lat, lng, "Your Current Location", true, true);
                     map.flyTo([lat, lng], 10, { duration: 1.0 });
                 },
                 (err) => {
@@ -673,7 +926,9 @@
             if (isDropPinMode) {
                 toggleDropPinMode();
             }
+            savedPinLabel = "Viewer Location";
             document.getElementById('viewer-location-status').textContent = "No viewer pin placed on map.";
+            savePreferences({ pin: null });
         }
 
         // ==========================================
@@ -972,7 +1227,13 @@
             fetchNWSAlerts();
         }
 
-        // Initialize on load and auto-refresh
+        // Restore saved range rings & dropped pin, then load radar & alerts
+        setRangeRingsVisible(rangeRingsVisible, false);
+        if (initialPrefs.pin) {
+            placeViewerPin(initialPrefs.pin.lat, initialPrefs.pin.lng, initialPrefs.pin.label, false, false);
+            map.setView([initialPrefs.pin.lat, initialPrefs.pin.lng], Math.max(initialSite.zoom, 9));
+        }
+        refreshNWS();
         refreshAll();
         setInterval(fetchRadarData, 5 * 60 * 1000);   // Refresh radar every 5 mins
         setInterval(fetchNWSAlerts, 2 * 60 * 1000);   // Refresh NWS alerts every 2 mins
