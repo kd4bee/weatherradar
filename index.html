@@ -625,14 +625,14 @@
         <!-- NWS Alerts Status & Legend -->
         <div class="alerts-panel" id="alerts-panel">
             <div class="alerts-header">
-                <span>NWS Warning Polygons</span>
+                <span>NWS Watches &amp; Warnings</span>
                 <div class="alerts-header-right">
                     <span class="alert-count-badge" id="alert-badge">Loading...</span>
-                    <button class="close-panel-btn" onclick="setAlertsPanelVisible(false)" title="Close NWS Warning Polygons window" aria-label="Close NWS Warning Polygons window">&times;</button>
+                    <button class="close-panel-btn" onclick="setAlertsPanelVisible(false)" title="Close NWS Watches &amp; Warnings window" aria-label="Close NWS Watches &amp; Warnings window">&times;</button>
                 </div>
             </div>
             <div id="alert-status-text" style="color: #9ca3af; font-size: 0.76rem;">
-                Click any colored polygon for warning details.
+                Click any colored alert area for details.
             </div>
             <div class="legend-grid">
                 <div class="legend-item"><span class="swatch" style="background:#ff0000;"></span>Tornado</div>
@@ -1398,9 +1398,10 @@
         }
 
         // ==========================================
-        // NWS SEVERE WEATHER ALERTS & POLYGONS (NATIONWIDE)
+        // NWS SEVERE WEATHER ALERTS, POLYGONS & ZONES
         // ==========================================
         let alertsLayerGroup = L.layerGroup().addTo(map);
+        const zoneGeometryCache = new Map();
 
         function getAlertColor(eventName) {
             const event = (eventName || "").toLowerCase();
@@ -1421,6 +1422,95 @@
                 .replace(/"/g, "&quot;");
         }
 
+        function parseZoneUrl(zoneUrl) {
+            if (typeof zoneUrl !== "string") return null;
+            const match = zoneUrl.match(/\/zones\/([A-Za-z0-9_-]+)\/([A-Za-z0-9_-]+)/);
+            if (!match) return null;
+            return { type: match[1], id: match[2] };
+        }
+
+        async function getZoneGeometry(zoneUrl) {
+            if (zoneGeometryCache.has(zoneUrl)) {
+                return zoneGeometryCache.get(zoneUrl);
+            }
+            const parsed = parseZoneUrl(zoneUrl);
+            if (!parsed) {
+                zoneGeometryCache.set(zoneUrl, null);
+                return null;
+            }
+            try {
+                const res = await fetch(`https://api.weather.gov/zones/${parsed.type}/${parsed.id}`, {
+                    headers: { 'Accept': 'application/geo+json' }
+                });
+                if (!res.ok) {
+                    zoneGeometryCache.set(zoneUrl, null);
+                    return null;
+                }
+                const data = await res.json();
+                const geom = data && data.geometry && (data.geometry.type === "Polygon" || data.geometry.type === "MultiPolygon")
+                    ? data.geometry
+                    : null;
+                zoneGeometryCache.set(zoneUrl, geom);
+                return geom;
+            } catch (e) {
+                zoneGeometryCache.set(zoneUrl, null);
+                return null;
+            }
+        }
+
+        async function runWithConcurrency(items, limit, workerFn) {
+            const results = [];
+            let index = 0;
+            async function next() {
+                while (index < items.length) {
+                    const current = items[index++];
+                    results.push(await workerFn(current));
+                }
+            }
+            const runners = Array.from({ length: Math.min(limit, items.length) }, () => next());
+            await Promise.all(runners);
+            return results;
+        }
+
+        function bindAlertPopup(feature, layer, resetStyleFn) {
+            const props = feature.properties || {};
+            const eventTitle = escapeHtml(props.event || "Weather Alert");
+            const headline = escapeHtml(props.headline || "");
+            const areaDesc = escapeHtml(props.areaDesc || "");
+            const description = escapeHtml(props.description || "No additional details.");
+            const expires = props.expires
+                ? new Date(props.expires).toLocaleTimeString('en-US', {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    timeZoneName: 'short'
+                })
+                : "Unknown";
+
+            const popupHtml = `
+                <div class="alert-popup">
+                    <h3>${eventTitle}</h3>
+                    <div class="meta">
+                        <strong>Expires:</strong> ${expires}<br>
+                        <strong>Areas:</strong> ${areaDesc}
+                    </div>
+                    ${headline ? `<p style="font-weight:600; margin-bottom:6px;">${headline}</p>` : ''}
+                    <p>${description}</p>
+                </div>
+            `;
+
+            layer.bindPopup(popupHtml);
+            layer.bindTooltip(eventTitle, { sticky: true });
+
+            layer.on({
+                mouseover: function (e) {
+                    e.target.setStyle({ weight: 3.5, fillOpacity: 0.35 });
+                },
+                mouseout: function (e) {
+                    if (resetStyleFn) resetStyleFn(e.target);
+                }
+            });
+        }
+
         async function fetchNWSAlerts() {
             const badge = document.getElementById('alert-badge');
             const statusText = document.getElementById('alert-status-text');
@@ -1438,16 +1528,50 @@
                 const allFeatures = data.features || [];
 
                 const seenIds = new Set();
-                const polygonAlerts = allFeatures.filter(feature => {
-                    if (!feature || !feature.geometry || !feature.properties) return false;
+                const uniqueAlerts = allFeatures.filter(feature => {
+                    if (!feature || !feature.properties) return false;
                     if (seenIds.has(feature.id)) return false;
                     seenIds.add(feature.id);
-                    return feature.geometry.type === 'Polygon' || feature.geometry.type === 'MultiPolygon';
+                    return true;
+                });
+
+                const directPolygonAlerts = [];
+                const zoneBasedAlerts = [];
+
+                uniqueAlerts.forEach(feature => {
+                    const geomType = feature.geometry && feature.geometry.type;
+                    if (geomType === 'Polygon' || geomType === 'MultiPolygon') {
+                        directPolygonAlerts.push(feature);
+                    } else if (Array.isArray(feature.properties.affectedZones) && feature.properties.affectedZones.length > 0) {
+                        zoneBasedAlerts.push(feature);
+                    }
+                });
+
+                const uniqueZoneUrls = Array.from(
+                    new Set(zoneBasedAlerts.flatMap(f => f.properties.affectedZones || []))
+                );
+
+                await runWithConcurrency(uniqueZoneUrls, 8, getZoneGeometry);
+
+                const zoneFeatures = [];
+                zoneBasedAlerts.forEach(alertFeature => {
+                    const zones = alertFeature.properties.affectedZones || [];
+                    zones.forEach(zUrl => {
+                        const geom = zoneGeometryCache.get(zUrl);
+                        if (geom) {
+                            zoneFeatures.push({
+                                type: "Feature",
+                                id: `${alertFeature.id}_${zUrl}`,
+                                properties: alertFeature.properties,
+                                geometry: geom
+                            });
+                        }
+                    });
                 });
 
                 alertsLayerGroup.clearLayers();
 
-                const geoJsonLayer = L.geoJSON(polygonAlerts, {
+                const polyLayer = L.geoJSON(directPolygonAlerts, {
                     pane: 'alertsPane',
                     style: function (feature) {
                         const color = getAlertColor(feature.properties.event);
@@ -1456,58 +1580,42 @@
                             weight: 2.5,
                             opacity: 0.95,
                             fillColor: color,
-                            fillOpacity: 0.22
+                            fillOpacity: 0.24
                         };
                     },
                     onEachFeature: function (feature, layer) {
-                        const props = feature.properties;
-                        const eventTitle = escapeHtml(props.event || "Weather Alert");
-                        const headline = escapeHtml(props.headline || "");
-                        const areaDesc = escapeHtml(props.areaDesc || "");
-                        const description = escapeHtml(props.description || "No additional details.");
-                        const expires = props.expires
-                            ? new Date(props.expires).toLocaleTimeString('en-US', {
-                                hour: '2-digit',
-                                minute: '2-digit',
-                                timeZoneName: 'short'
-                            })
-                            : "Unknown";
-
-                        const popupHtml = `
-                            <div class="alert-popup">
-                                <h3>${eventTitle}</h3>
-                                <div class="meta">
-                                    <strong>Expires:</strong> ${expires}<br>
-                                    <strong>Areas:</strong> ${areaDesc}
-                                </div>
-                                ${headline ? `<p style="font-weight:600; margin-bottom:6px;">${headline}</p>` : ''}
-                                <p>${description}</p>
-                            </div>
-                        `;
-
-                        layer.bindPopup(popupHtml);
-                        layer.bindTooltip(eventTitle, { sticky: true });
-
-                        layer.on({
-                            mouseover: function (e) {
-                                e.target.setStyle({ weight: 4, fillOpacity: 0.35 });
-                            },
-                            mouseout: function (e) {
-                                geoJsonLayer.resetStyle(e.target);
-                            }
-                        });
+                        bindAlertPopup(feature, layer, (target) => polyLayer.resetStyle(target));
                     }
                 });
 
-                alertsLayerGroup.addLayer(geoJsonLayer);
+                const zoneLayer = L.geoJSON(zoneFeatures, {
+                    pane: 'alertsPane',
+                    style: function (feature) {
+                        const color = getAlertColor(feature.properties.event);
+                        return {
+                            color: color,
+                            weight: 1.5,
+                            opacity: 0.85,
+                            fillColor: color,
+                            fillOpacity: 0.16
+                        };
+                    },
+                    onEachFeature: function (feature, layer) {
+                        bindAlertPopup(feature, layer, (target) => zoneLayer.resetStyle(target));
+                    }
+                });
 
-                badge.textContent = `${polygonAlerts.length} US Active`;
-                if (polygonAlerts.length > 0) {
+                alertsLayerGroup.addLayer(zoneLayer);
+                alertsLayerGroup.addLayer(polyLayer);
+
+                const mappedAlertCount = directPolygonAlerts.length + zoneBasedAlerts.length;
+                badge.textContent = `${mappedAlertCount} US Active`;
+                if (mappedAlertCount > 0) {
                     badge.classList.add('has-alerts');
-                    statusText.textContent = "Click any colored polygon nationwide for details.";
+                    statusText.textContent = `Showing ${directPolygonAlerts.length} polygon & ${zoneBasedAlerts.length} zone/county alerts.`;
                 } else {
                     badge.classList.remove('has-alerts');
-                    statusText.textContent = "No polygon warnings active nationwide right now.";
+                    statusText.textContent = "No active watches or warnings nationwide right now.";
                 }
             } catch (err) {
                 badge.textContent = "Error";
