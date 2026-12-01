@@ -3,7 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Northeast Florida Live Doppler Radar & NWS Alerts</title>
+    <meta http-equiv="refresh" content="300">
+    <title>Live Doppler Radar & NWS Alerts</title>
     
     <!-- Leaflet CSS -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -137,7 +138,7 @@
             border-radius: 8px;
             padding: 14px 16px;
             z-index: 1002;
-            width: 315px;
+            width: 330px;
             max-width: calc(100vw - 24px);
             max-height: calc(100% - 140px);
             overflow-y: auto;
@@ -195,6 +196,15 @@
             padding: 7px 10px;
             font-size: 0.85rem;
             cursor: pointer;
+        }
+        select optgroup {
+            background-color: #1e1e26;
+            color: #93c5fd;
+            font-weight: 600;
+        }
+        select option {
+            background-color: #16161c;
+            color: #f3f4f6;
         }
         select:focus {
             outline: none;
@@ -569,14 +579,9 @@
             </div>
 
             <div class="settings-section">
-                <label for="radar-site-select">Doppler Radar Site (NEXRAD)</label>
+                <label for="radar-site-select">Doppler Radar Site (Sorted by State)</label>
                 <select id="radar-site-select" onchange="changeRadarSite(this.value)">
-                    <option value="KJAX" selected>KJAX — Jacksonville, FL (Northeast FL)</option>
-                    <option value="KVAX">KVAX — Moody AFB / Valdosta, GA (North Border)</option>
-                    <option value="KTLH">KTLH — Tallahassee, FL (Big Bend / Panhandle)</option>
-                    <option value="KMLB">KMLB — Melbourne, FL (Central / East Coast)</option>
-                    <option value="KTBW">KTBW — Tampa Bay / Ruskin, FL (West Central)</option>
-                    <option value="KCLX">KCLX — Charleston, SC (Lowcountry / SE GA)</option>
+                    <!-- Populated dynamically by state -->
                 </select>
                 <label class="checkbox-row">
                     <input id="settings-rings-checkbox" type="checkbox" checked onchange="setRangeRingsVisible(this.checked)">
@@ -593,8 +598,9 @@
                 <div class="pin-actions">
                     <button onclick="locateViewerGPS()">&#128205; Use My GPS Location</button>
                     <div class="pin-actions-row">
-                        <button id="btn-drop-pin" onclick="toggleDropPinMode()">Click Map to Drop Pin</button>
-                        <button onclick="clearViewerPin()">Remove Pin</button>
+                        <button id="btn-drop-pin" onclick="toggleDropPinMode()">Drop Pin</button>
+                        <button onclick="selectNearestRadar()">Nearest Radar</button>
+                        <button onclick="clearViewerPin()">Remove</button>
                     </div>
                 </div>
                 <div class="location-readout" id="viewer-location-status">
@@ -666,19 +672,259 @@
     
     <script>
         // ==========================================
-        // RADAR SITES & LOCAL STORAGE CONFIGURATION
+        // NATIONWIDE NEXRAD RADAR SITES BY STATE
         // ==========================================
         const STORAGE_KEY = "ne_fl_radar_prefs_v1";
         const MILES_TO_METERS = 1609.344;
 
-        const RADAR_SITES = {
-            KJAX: { name: "Jacksonville, FL", coords: [30.4847, -81.7019], viewCoords: [30.15, -81.65], zoom: 8 },
-            KVAX: { name: "Moody AFB / Valdosta, GA", coords: [30.8903, -83.0017], viewCoords: [30.89, -83.00], zoom: 8 },
-            KTLH: { name: "Tallahassee, FL", coords: [30.3975, -84.3289], viewCoords: [30.40, -84.33], zoom: 8 },
-            KMLB: { name: "Melbourne, FL", coords: [28.1133, -80.6542], viewCoords: [28.35, -80.95], zoom: 8 },
-            KTBW: { name: "Tampa Bay, FL", coords: [27.7056, -82.4017], viewCoords: [27.95, -82.45], zoom: 8 },
-            KCLX: { name: "Charleston, SC", coords: [32.6556, -81.0422], viewCoords: [32.66, -81.04], zoom: 8 }
-        };
+        // Format: [ICAO, City/Name, StateCode, StateName, Lat, Lng]
+        const RAW_NEXRAD_SITES = [
+            // Alabama
+            ["KBMX", "Birmingham", "AL", "Alabama", 33.1722, -86.7698],
+            ["KEOX", "Fort Rucker", "AL", "Alabama", 31.4606, -85.4594],
+            ["KHTX", "Huntsville", "AL", "Alabama", 34.9306, -86.0836],
+            ["KMXX", "Maxwell AFB / Montgomery", "AL", "Alabama", 32.5367, -85.7897],
+            ["KMOB", "Mobile", "AL", "Alabama", 30.6794, -88.2397],
+            // Alaska
+            ["PAHG", "Anchorage / Kenai", "AK", "Alaska", 60.7259, -151.3514],
+            ["PABC", "Bethel", "AK", "Alaska", 60.7919, -161.8764],
+            ["PAPD", "Fairbanks / Pedro Dome", "AK", "Alaska", 65.0351, -147.5014],
+            ["PAKC", "King Salmon", "AK", "Alaska", 58.6794, -156.6294],
+            ["PAIH", "Middleton Island", "AK", "Alaska", 59.4619, -146.3011],
+            ["PAEC", "Nome", "AK", "Alaska", 64.5114, -165.2950],
+            ["PACG", "Sitka / Biorka Island", "AK", "Alaska", 56.8528, -135.5292],
+            // Arizona
+            ["KFSX", "Flagstaff", "AZ", "Arizona", 34.5744, -111.1983],
+            ["KIWA", "Phoenix", "AZ", "Arizona", 33.2892, -111.6699],
+            ["KEMX", "Tucson", "AZ", "Arizona", 31.8936, -110.6303],
+            ["KYUX", "Yuma", "AZ", "Arizona", 32.4953, -114.6567],
+            // Arkansas
+            ["KSRX", "Fort Smith", "AR", "Arkansas", 35.2906, -94.3617],
+            ["KLZK", "Little Rock", "AR", "Arkansas", 34.8364, -92.2622],
+            // California
+            ["KBBX", "Beale AFB / Marysville", "CA", "California", 39.4961, -121.6317],
+            ["KEYX", "Edwards AFB", "CA", "California", 35.0978, -117.5608],
+            ["KBHX", "Eureka", "CA", "California", 40.4986, -124.2919],
+            ["KVTX", "Los Angeles", "CA", "California", 34.4117, -119.1794],
+            ["KDAX", "Sacramento", "CA", "California", 38.5011, -121.6778],
+            ["KNKX", "San Diego", "CA", "California", 32.9189, -117.0419],
+            ["KMUX", "San Francisco Bay Area", "CA", "California", 37.1553, -121.8983],
+            ["KHNX", "San Joaquin Valley / Hanford", "CA", "California", 36.3142, -119.6321],
+            ["KSOX", "Santa Ana Mountains", "CA", "California", 33.8178, -117.6361],
+            ["KVBX", "Vandenberg AFB", "CA", "California", 34.8381, -120.3975],
+            // Colorado
+            ["KFTG", "Denver / Front Range", "CO", "Colorado", 39.7867, -104.5458],
+            ["KGJX", "Grand Junction", "CO", "Colorado", 39.0622, -108.2138],
+            ["KPUX", "Pueblo", "CO", "Colorado", 38.4594, -104.1814],
+            // Delaware
+            ["KDOX", "Dover AFB", "DE", "Delaware", 38.8256, -75.4400],
+            // Florida
+            ["KEVX", "Eglin AFB", "FL", "Florida", 30.5644, -85.9214],
+            ["KJAX", "Jacksonville", "FL", "Florida", 30.4847, -81.7019],
+            ["KBYX", "Key West", "FL", "Florida", 24.5975, -81.7031],
+            ["KMLB", "Melbourne", "FL", "Florida", 28.1133, -80.6542],
+            ["KAMX", "Miami", "FL", "Florida", 25.6111, -80.4128],
+            ["KTLH", "Tallahassee", "FL", "Florida", 30.3975, -84.3289],
+            ["KTBW", "Tampa Bay / Ruskin", "FL", "Florida", 27.7056, -82.4017],
+            // Georgia
+            ["KFFC", "Atlanta / Peachtree City", "GA", "Georgia", 33.3636, -84.5658],
+            ["KVAX", "Moody AFB / Valdosta", "GA", "Georgia", 30.8903, -83.0017],
+            ["KJGX", "Robins AFB / Macon", "GA", "Georgia", 32.6753, -83.3511],
+            // Guam
+            ["PGUA", "Andersen AFB / Agana", "GU", "Guam", 13.4544, 144.8083],
+            // Hawaii
+            ["PHKM", "Kamuela / Kohala", "HI", "Hawaii", 20.1256, -155.7781],
+            ["PHMO", "Molokai", "HI", "Hawaii", 21.1328, -157.1800],
+            ["PHKI", "South Kauai", "HI", "Hawaii", 21.8942, -159.5522],
+            ["PHWA", "South Shore / Naalehu", "HI", "Hawaii", 19.0950, -155.5689],
+            // Idaho
+            ["KCBX", "Boise", "ID", "Idaho", 43.4902, -116.2360],
+            ["KSFX", "Pocatello / Idaho Falls", "ID", "Idaho", 43.1058, -112.6861],
+            // Illinois
+            ["KLOT", "Chicago / Romeoville", "IL", "Illinois", 41.6044, -88.0847],
+            ["KILX", "Lincoln / Central IL", "IL", "Illinois", 40.1506, -89.3369],
+            // Indiana
+            ["KVWX", "Evansville", "IN", "Indiana", 38.2603, -87.7247],
+            ["KIWX", "Fort Wayne / North Webster", "IN", "Indiana", 41.3586, -85.7000],
+            ["KIND", "Indianapolis", "IN", "Indiana", 39.7075, -86.2803],
+            // Iowa
+            ["KDVN", "Davenport / Quad Cities", "IA", "Iowa", 41.6117, -90.5808],
+            ["KDMX", "Des Moines", "IA", "Iowa", 41.7311, -93.7228],
+            // Kansas
+            ["KDDC", "Dodge City", "KS", "Kansas", 37.7608, -99.9689],
+            ["KGLD", "Goodland", "KS", "Kansas", 39.3669, -101.7003],
+            ["KTWX", "Topeka", "KS", "Kansas", 38.9969, -96.2325],
+            ["KICT", "Wichita", "KS", "Kansas", 37.6544, -97.4431],
+            // Kentucky
+            ["KHPX", "Fort Campbell", "KY", "Kentucky", 36.7367, -87.2850],
+            ["KJKL", "Jackson", "KY", "Kentucky", 37.5908, -83.3131],
+            ["KLVX", "Louisville", "KY", "Kentucky", 37.9753, -85.9439],
+            ["KPAH", "Paducah", "KY", "Kentucky", 37.0683, -88.7719],
+            // Louisiana
+            ["KPOE", "Fort Polk", "LA", "Louisiana", 31.1556, -92.9758],
+            ["KHDC", "Hammond / Baton Rouge", "LA", "Louisiana", 30.5194, -90.4072],
+            ["KLCH", "Lake Charles", "LA", "Louisiana", 30.1253, -93.2158],
+            ["KLIX", "New Orleans / Slidell", "LA", "Louisiana", 30.3367, -89.8256],
+            ["KSHV", "Shreveport", "LA", "Louisiana", 32.4508, -93.8414],
+            // Maine
+            ["KCBW", "Houlton / Caribou", "ME", "Maine", 46.0393, -67.8064],
+            ["KGYX", "Portland / Gray", "ME", "Maine", 43.8914, -70.2564],
+            // Massachusetts
+            ["KBOX", "Boston / Taunton", "MA", "Massachusetts", 41.9558, -71.1369],
+            // Michigan
+            ["KDTX", "Detroit / White Lake", "MI", "Michigan", 42.6997, -83.4717],
+            ["KAPX", "Gaylord", "MI", "Michigan", 44.9072, -84.7197],
+            ["KGRR", "Grand Rapids", "MI", "Michigan", 42.8939, -85.5447],
+            ["KMQT", "Marquette", "MI", "Michigan", 46.5311, -87.5483],
+            // Minnesota
+            ["KDLH", "Duluth", "MN", "Minnesota", 46.8369, -92.2097],
+            ["KMPX", "Minneapolis / Twin Cities", "MN", "Minnesota", 44.8489, -93.5653],
+            // Mississippi
+            ["KGWX", "Columbus AFB", "MS", "Mississippi", 33.8967, -88.3289],
+            ["KDGX", "Jackson / Brandon", "MS", "Mississippi", 32.2797, -89.9844],
+            // Missouri
+            ["KEAX", "Kansas City / Pleasant Hill", "MO", "Missouri", 38.8103, -94.2644],
+            ["KSGF", "Springfield", "MO", "Missouri", 37.2353, -93.4006],
+            ["KLSX", "St. Louis", "MO", "Missouri", 38.6989, -90.6828],
+            // Montana
+            ["KBLX", "Billings", "MT", "Montana", 45.8539, -108.6067],
+            ["KGGW", "Glasgow", "MT", "Montana", 48.2064, -106.6247],
+            ["KTFX", "Great Falls", "MT", "Montana", 47.4597, -111.3853],
+            ["KMSX", "Missoula", "MT", "Montana", 47.0410, -113.9862],
+            // Nebraska
+            ["KUEX", "Hastings / Grand Island", "NE", "Nebraska", 40.3208, -98.4419],
+            ["KLNX", "North Platte", "NE", "Nebraska", 41.9578, -100.5761],
+            ["KOAX", "Omaha / Valley", "NE", "Nebraska", 41.3203, -96.3667],
+            // Nevada
+            ["KLRX", "Elko", "NV", "Nevada", 40.7397, -116.8028],
+            ["KESX", "Las Vegas", "NV", "Nevada", 35.7011, -114.8919],
+            ["KRGX", "Reno", "NV", "Nevada", 39.7542, -119.4622],
+            // New Jersey
+            ["KDIX", "Philadelphia / Fort Dix", "NJ", "New Jersey", 39.9469, -74.4108],
+            // New Mexico
+            ["KABX", "Albuquerque", "NM", "New Mexico", 35.1497, -106.8239],
+            ["KFDX", "Cannon AFB / Clovis", "NM", "New Mexico", 34.6353, -103.6297],
+            ["KEPZ", "El Paso / Santa Teresa", "NM", "New Mexico", 31.8731, -106.6981],
+            ["KHDX", "Holloman AFB / Alamogordo", "NM", "New Mexico", 33.0769, -106.1222],
+            // New York
+            ["KENX", "Albany", "NY", "New York", 42.5864, -74.0639],
+            ["KBGM", "Binghamton", "NY", "New York", 42.1997, -75.9847],
+            ["KBUF", "Buffalo", "NY", "New York", 42.9489, -78.7369],
+            ["KTYX", "Fort Drum / Montague", "NY", "New York", 43.7558, -75.6800],
+            ["KOKX", "New York City / Upton", "NY", "New York", 40.8656, -72.8639],
+            // North Carolina
+            ["KMHX", "Morehead City", "NC", "North Carolina", 34.7758, -76.8761],
+            ["KRAX", "Raleigh / Durham", "NC", "North Carolina", 35.6653, -78.4897],
+            ["KLTX", "Wilmington", "NC", "North Carolina", 33.9892, -78.4291],
+            // North Dakota
+            ["KBIS", "Bismarck", "ND", "North Dakota", 46.7708, -100.7606],
+            ["KMVX", "Grand Forks / Mayville", "ND", "North Dakota", 47.5278, -97.3256],
+            ["KMBX", "Minot AFB", "ND", "North Dakota", 48.3925, -100.8644],
+            // Ohio
+            ["KILN", "Cincinnati / Wilmington", "OH", "Ohio", 39.4203, -83.8217],
+            ["KCLE", "Cleveland", "OH", "Ohio", 41.4131, -81.8597],
+            // Oklahoma
+            ["KFDR", "Altus AFB / Frederick", "OK", "Oklahoma", 34.3622, -98.9767],
+            ["KTLX", "Oklahoma City / Norman", "OK", "Oklahoma", 35.3331, -97.2778],
+            ["KINX", "Tulsa", "OK", "Oklahoma", 36.1750, -95.5644],
+            ["KVNX", "Vance AFB / Enid", "OK", "Oklahoma", 36.7408, -98.1278],
+            // Oregon
+            ["KMAX", "Medford", "OR", "Oregon", 42.0811, -122.7172],
+            ["KPDT", "Pendleton", "OR", "Oregon", 45.6906, -118.8528],
+            ["KRTX", "Portland", "OR", "Oregon", 45.7150, -122.9653],
+            // Pennsylvania
+            ["KPBZ", "Pittsburgh", "PA", "Pennsylvania", 40.5317, -80.2181],
+            ["KCCX", "State College", "PA", "Pennsylvania", 40.9231, -78.0039],
+            // Puerto Rico
+            ["TJUA", "San Juan / Cayey", "PR", "Puerto Rico", 18.1156, -66.0781],
+            // South Carolina
+            ["KCLX", "Charleston", "SC", "South Carolina", 32.6556, -81.0422],
+            ["KCAE", "Columbia", "SC", "South Carolina", 33.9486, -81.1186],
+            ["KGSP", "Greenville / Spartanburg", "SC", "South Carolina", 34.8833, -82.2200],
+            // South Dakota
+            ["KABR", "Aberdeen", "SD", "South Dakota", 45.4558, -98.4131],
+            ["KUDX", "Rapid City", "SD", "South Dakota", 44.1250, -102.8297],
+            ["KFSD", "Sioux Falls", "SD", "South Dakota", 43.5878, -96.7294],
+            // Tennessee
+            ["KMRX", "Knoxville / Morristown", "TN", "Tennessee", 36.1686, -83.4019],
+            ["KNQA", "Memphis", "TN", "Tennessee", 35.3447, -89.8733],
+            ["KOHX", "Nashville", "TN", "Tennessee", 36.2472, -86.5625],
+            // Texas
+            ["KAMA", "Amarillo", "TX", "Texas", 35.2333, -101.7092],
+            ["KEWX", "Austin / San Antonio", "TX", "Texas", 29.7039, -98.0286],
+            ["KBRO", "Brownsville", "TX", "Texas", 25.9161, -97.4189],
+            ["KCRP", "Corpus Christi", "TX", "Texas", 27.7842, -97.5111],
+            ["KFWS", "Dallas / Fort Worth", "TX", "Texas", 32.5731, -97.3031],
+            ["KDYX", "Dyess AFB / Abilene", "TX", "Texas", 32.5383, -99.2542],
+            ["KGRK", "Fort Hood / Killeen", "TX", "Texas", 30.7217, -97.3831],
+            ["KHGX", "Houston / Galveston", "TX", "Texas", 29.4719, -95.0787],
+            ["KDFX", "Laughlin AFB / Del Rio", "TX", "Texas", 29.2731, -100.2803],
+            ["KLBB", "Lubbock", "TX", "Texas", 33.6542, -101.8142],
+            ["KMAF", "Midland / Odessa", "TX", "Texas", 31.9433, -102.1892],
+            ["KSJT", "San Angelo", "TX", "Texas", 31.3714, -100.4925],
+            // Utah
+            ["KICX", "Cedar City", "UT", "Utah", 37.5908, -112.8622],
+            ["KMTX", "Salt Lake City", "UT", "Utah", 41.2628, -112.4478],
+            // Virginia
+            ["KAKQ", "Norfolk / Wakefield", "VA", "Virginia", 36.9839, -77.0075],
+            ["KFCX", "Roanoke / Blacksburg", "VA", "Virginia", 37.0244, -80.2740],
+            ["KLWX", "Sterling / Washington DC", "VA", "Virginia", 38.9753, -77.4778],
+            // Washington
+            ["KATX", "Seattle / Tacoma", "WA", "Washington", 48.1947, -122.4958],
+            ["KOTX", "Spokane", "WA", "Washington", 47.6803, -117.6267],
+            // West Virginia
+            ["KRLX", "Charleston", "WV", "West Virginia", 38.3111, -81.7231],
+            // Wisconsin
+            ["KGRB", "Green Bay", "WI", "Wisconsin", 44.4986, -88.1111],
+            ["KARX", "La Crosse", "WI", "Wisconsin", 43.8228, -91.1911],
+            ["KMKX", "Milwaukee / Sullivan", "WI", "Wisconsin", 42.9678, -88.5506],
+            // Wyoming
+            ["KCYS", "Cheyenne", "WY", "Wyoming", 41.1519, -104.8061],
+            ["KRIW", "Riverton", "WY", "Wyoming", 43.0661, -108.4772]
+        ];
+
+        const RADAR_SITES = {};
+        RAW_NEXRAD_SITES.forEach(([id, city, stateCode, stateName, lat, lng]) => {
+            RADAR_SITES[id] = {
+                id,
+                city,
+                stateCode,
+                stateName,
+                name: `${city}, ${stateCode}`,
+                coords: [lat, lng],
+                viewCoords: id === "KJAX" ? [30.15, -81.65] : [lat, lng],
+                zoom: 8
+            };
+        });
+
+        function populateRadarDropdown() {
+            const select = document.getElementById('radar-site-select');
+            select.innerHTML = "";
+
+            const byState = {};
+            RAW_NEXRAD_SITES.forEach(([id, city, stateCode, stateName]) => {
+                if (!byState[stateName]) byState[stateName] = [];
+                byState[stateName].push({ id, city, stateCode });
+            });
+
+            Object.keys(byState).sort().forEach(stateName => {
+                const group = document.createElement('optgroup');
+                group.label = stateName;
+
+                byState[stateName]
+                    .sort((a, b) => a.city.localeCompare(b.city))
+                    .forEach(site => {
+                        const opt = document.createElement('option');
+                        opt.value = site.id;
+                        opt.textContent = `${site.id} — ${site.city}, ${site.stateCode}`;
+                        group.appendChild(opt);
+                    });
+
+                select.appendChild(group);
+            });
+        }
+
+        populateRadarDropdown();
 
         function loadSavedPreferences() {
             const defaults = {
@@ -767,29 +1013,34 @@
         map.createPane('alertsPane');
         map.getPane('alertsPane').style.zIndex = 450;
 
-        // Reference markers for key regional locations & radar towers
-        const cities = [
-            { name: "Jacksonville (KJAX)", coords: [30.4847, -81.7019] },
-            { name: "St. Augustine", coords: [29.9012, -81.3124] },
-            { name: "Gainesville", coords: [29.6516, -82.3248] },
-            { name: "Palatka", coords: [29.6486, -81.6376] },
-            { name: "Fernandina Beach", coords: [30.6697, -81.4626] },
-            { name: "Lake City", coords: [30.1897, -82.6393] },
-            { name: "Valdosta (KVAX)", coords: [30.8903, -83.0017] },
-            { name: "Tallahassee (KTLH)", coords: [30.3975, -84.3289] },
-            { name: "Melbourne (KMLB)", coords: [28.1133, -80.6542] },
-            { name: "Tampa Bay (KTBW)", coords: [27.7056, -82.4017] },
-            { name: "Charleston (KCLX)", coords: [32.6556, -81.0422] }
+        // Subtle markers for all NEXRAD radar towers + key NE FL reference cities
+        Object.values(RADAR_SITES).forEach(site => {
+            L.circleMarker(site.coords, {
+                radius: 3.5,
+                fillColor: "#93c5fd",
+                color: "#000",
+                weight: 1,
+                opacity: 0.75,
+                fillOpacity: 0.75
+            }).bindTooltip(`${site.id} (${site.name})`, { permanent: false, direction: 'top' }).addTo(map);
+        });
+
+        const localCities = [
+            { name: "St. Augustine, FL", coords: [29.9012, -81.3124] },
+            { name: "Gainesville, FL", coords: [29.6516, -82.3248] },
+            { name: "Palatka, FL", coords: [29.6486, -81.6376] },
+            { name: "Fernandina Beach, FL", coords: [30.6697, -81.4626] },
+            { name: "Lake City, FL", coords: [30.1897, -82.6393] }
         ];
 
-        cities.forEach(city => {
+        localCities.forEach(city => {
             L.circleMarker(city.coords, {
-                radius: 4,
+                radius: 3,
                 fillColor: "#ffffff",
                 color: "#000",
                 weight: 1,
-                opacity: 0.8,
-                fillOpacity: 0.8
+                opacity: 0.7,
+                fillOpacity: 0.7
             }).bindTooltip(city.name, { permanent: false, direction: 'top' }).addTo(map);
         });
 
@@ -955,6 +1206,7 @@
             }
 
             savePreferences({ station: currentStation });
+            fetchNWSAlerts();
             refreshNWS();
         }
 
@@ -995,6 +1247,34 @@
                     `Distance to ${currentStation}: <strong>${milesText}</strong><br>` +
                     `<small>Drag pin to adjust</small>`
                 );
+            }
+        }
+
+        function selectNearestRadar() {
+            const statusEl = document.getElementById('viewer-location-status');
+            if (!viewerMarker) {
+                statusEl.textContent = "Place a viewer pin first to find nearest radar.";
+                return;
+            }
+
+            const pinLatLng = viewerMarker.getLatLng();
+            let nearestSite = null;
+            let shortestMeters = Infinity;
+
+            Object.values(RADAR_SITES).forEach(site => {
+                const distMeters = map.distance(pinLatLng, site.coords);
+                if (distMeters < shortestMeters) {
+                    shortestMeters = distMeters;
+                    nearestSite = site;
+                }
+            });
+
+            if (nearestSite) {
+                changeRadarSite(nearestSite.id, true);
+                const nearestMiles = (shortestMeters / MILES_TO_METERS).toFixed(1);
+                statusEl.innerHTML =
+                    `Pin: ${pinLatLng.lat.toFixed(4)}, ${pinLatLng.lng.toFixed(4)}<br>` +
+                    `Nearest: <strong>${nearestSite.id}</strong> (${nearestMiles} mi)`;
             }
         }
 
@@ -1040,14 +1320,14 @@
 
             if (isDropPinMode) {
                 btn.classList.add('pin-mode-active');
-                btn.textContent = "Click Anywhere on Map...";
+                btn.textContent = "Tap Map...";
                 mapEl.classList.add('crosshair-cursor');
                 if (window.innerWidth <= 768) {
                     toggleSettingsPanel();
                 }
             } else {
                 btn.classList.remove('pin-mode-active');
-                btn.textContent = "Click Map to Drop Pin";
+                btn.textContent = "Drop Pin";
                 mapEl.classList.remove('crosshair-cursor');
             }
         }
@@ -1074,7 +1354,7 @@
                     map.flyTo([lat, lng], 10, { duration: 1.0 });
                 },
                 (err) => {
-                    statusEl.textContent = "Location denied/unavailable. Use 'Click Map to Drop Pin'.";
+                    statusEl.textContent = "Location denied/unavailable. Use 'Drop Pin'.";
                     console.warn("Geolocation error:", err);
                 },
                 { enableHighAccuracy: true, timeout: 8000 }
@@ -1121,23 +1401,22 @@
         async function fetchNWSAlerts() {
             const badge = document.getElementById('alert-badge');
             const statusText = document.getElementById('alert-status-text');
+            const site = RADAR_SITES[currentStation];
+            const activeState = site ? site.stateCode : "FL";
+
+            const statesToQuery = Array.from(new Set(["FL", "GA", activeState]));
 
             try {
-                const [flRes, gaRes, scRes] = await Promise.all([
-                    fetch('https://api.weather.gov/alerts/active?area=FL', { headers: { 'Accept': 'application/geo+json' } }),
-                    fetch('https://api.weather.gov/alerts/active?area=GA', { headers: { 'Accept': 'application/geo+json' } }),
-                    fetch('https://api.weather.gov/alerts/active?area=SC', { headers: { 'Accept': 'application/geo+json' } })
-                ]);
+                const responses = await Promise.all(
+                    statesToQuery.map(st =>
+                        fetch(`https://api.weather.gov/alerts/active?area=${st}`, {
+                            headers: { 'Accept': 'application/geo+json' }
+                        })
+                    )
+                );
 
-                const flData = await flRes.json();
-                const gaData = await gaRes.json();
-                const scData = await scRes.json();
-
-                const allFeatures = [
-                    ...(flData.features || []),
-                    ...(gaData.features || []),
-                    ...(scData.features || [])
-                ];
+                const datasets = await Promise.all(responses.map(r => r.json()));
+                const allFeatures = datasets.flatMap(d => d.features || []);
 
                 const seenIds = new Set();
                 const polygonAlerts = allFeatures.filter(feature => {
@@ -1169,7 +1448,6 @@
                         const description = escapeHtml(props.description || "No additional details.");
                         const expires = props.expires
                             ? new Date(props.expires).toLocaleTimeString('en-US', {
-                                timeZone: 'America/New_York',
                                 hour: '2-digit',
                                 minute: '2-digit',
                                 timeZoneName: 'short'
@@ -1210,7 +1488,7 @@
                     statusText.textContent = "Click any colored polygon for warning details.";
                 } else {
                     badge.classList.remove('has-alerts');
-                    statusText.textContent = "No polygon warnings active in FL/GA/SC right now.";
+                    statusText.textContent = `No polygon warnings active in ${statesToQuery.join("/")} right now.`;
                 }
             } catch (err) {
                 badge.textContent = "Error";
@@ -1290,7 +1568,6 @@
 
             const date = new Date(radarFrames[index].time * 1000);
             const timeString = date.toLocaleTimeString('en-US', {
-                timeZone: 'America/New_York',
                 hour: '2-digit',
                 minute: '2-digit',
                 timeZoneName: 'short'
