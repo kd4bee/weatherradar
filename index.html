@@ -21,35 +21,37 @@
             display: flex;
             flex-direction: column;
             height: 100vh;
+            height: 100dvh;
             overflow: hidden;
         }
         header {
             background-color: #1e1e24;
-            padding: 12px 20px;
+            padding: 10px 16px;
             display: flex;
             flex-wrap: wrap;
             justify-content: space-between;
             align-items: center;
-            gap: 10px;
+            gap: 8px;
             border-bottom: 1px solid #333;
             z-index: 1001;
         }
         .header-title-group {
             display: flex;
+            flex-wrap: wrap;
             align-items: center;
-            gap: 10px;
+            gap: 8px;
         }
         header h1 {
-            font-size: 1.15rem;
+            font-size: 1.1rem;
             font-weight: 600;
-            letter-spacing: 0.5px;
+            letter-spacing: 0.4px;
         }
         .station-pill {
             background: #2b2b36;
             border: 1px solid #444;
             color: #93c5fd;
             font-family: monospace;
-            font-size: 0.8rem;
+            font-size: 0.78rem;
             padding: 2px 8px;
             border-radius: 4px;
         }
@@ -57,17 +59,18 @@
             display: flex;
             flex-wrap: wrap;
             align-items: center;
-            gap: 8px;
+            gap: 6px;
         }
         button {
             background-color: #2b2b36;
             color: #fff;
             border: 1px solid #444;
-            padding: 6px 12px;
+            padding: 6px 11px;
             border-radius: 4px;
             cursor: pointer;
-            font-size: 0.85rem;
+            font-size: 0.83rem;
             transition: background 0.2s, border-color 0.2s;
+            touch-action: manipulation;
         }
         button:hover {
             background-color: #3d3d4d;
@@ -92,7 +95,8 @@
             position: relative;
             flex: 1;
             width: 100%;
-            height: 100%;
+            min-height: 0;
+            overflow: hidden;
         }
         #map {
             width: 100%;
@@ -125,16 +129,18 @@
         .settings-panel {
             display: none;
             position: absolute;
-            top: 15px;
-            left: 55px;
-            background: rgba(24, 24, 30, 0.95);
+            top: 12px;
+            left: 12px;
+            background: rgba(24, 24, 30, 0.96);
             backdrop-filter: blur(8px);
             border: 1px solid #3a3a46;
             border-radius: 8px;
             padding: 14px 16px;
             z-index: 1002;
             width: 315px;
-            max-width: calc(100vw - 70px);
+            max-width: calc(100vw - 24px);
+            max-height: calc(100% - 140px);
+            overflow-y: auto;
             box-shadow: 0 6px 18px rgba(0,0,0,0.6);
             font-size: 0.84rem;
         }
@@ -255,32 +261,56 @@
         /* Alert status & legend panel */
         .alerts-panel {
             position: absolute;
-            top: 15px;
-            right: 15px;
-            background: rgba(24, 24, 30, 0.92);
+            top: 12px;
+            right: 12px;
+            background: rgba(24, 24, 30, 0.94);
             backdrop-filter: blur(6px);
             border: 1px solid #3a3a46;
             border-radius: 8px;
-            padding: 10px 14px;
+            padding: 10px 13px;
             z-index: 1000;
-            max-width: 270px;
+            width: 265px;
+            max-width: calc(100vw - 24px);
             box-shadow: 0 4px 12px rgba(0,0,0,0.5);
             font-size: 0.82rem;
+        }
+        .alerts-panel.closed {
+            display: none !important;
         }
         .alerts-header {
             display: flex;
             justify-content: space-between;
             align-items: center;
+            gap: 8px;
             font-weight: 600;
             margin-bottom: 6px;
             color: #f3f4f6;
+        }
+        .alerts-header-right {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .close-panel-btn {
+            background: transparent;
+            border: 1px solid #4b5563;
+            color: #d1d5db;
+            padding: 1px 7px;
+            font-size: 0.9rem;
+            line-height: 1.2;
+            border-radius: 4px;
+        }
+        .close-panel-btn:hover {
+            background: #374151;
+            color: #fff;
         }
         .alert-count-badge {
             background: #374151;
             color: #fff;
             padding: 2px 7px;
             border-radius: 10px;
-            font-size: 0.75rem;
+            font-size: 0.74rem;
+            white-space: nowrap;
         }
         .alert-count-badge.has-alerts {
             background: #dc2626;
@@ -314,8 +344,8 @@
             border: 1px solid #444;
         }
         .alert-popup {
-            max-width: 300px;
-            max-height: 260px;
+            max-width: 280px;
+            max-height: 240px;
             overflow-y: auto;
             font-size: 0.85rem;
             line-height: 1.4;
@@ -345,43 +375,47 @@
             justify-content: center;
             align-items: center;
             flex-direction: column;
-            padding: 20px;
+            padding: 14px;
+            overflow-y: auto;
         }
         #nws-container img {
             max-width: 100%;
-            max-height: 85vh;
+            max-height: 78vh;
             border: 1px solid #444;
             border-radius: 4px;
         }
         .controls-overlay {
             position: absolute;
-            bottom: 25px;
+            bottom: 24px;
             left: 50%;
             transform: translateX(-50%);
-            background: rgba(24, 24, 30, 0.92);
+            background: rgba(24, 24, 30, 0.94);
             backdrop-filter: blur(6px);
-            padding: 10px 18px;
+            padding: 9px 14px;
             border-radius: 8px;
             border: 1px solid #333;
             display: flex;
             flex-wrap: wrap;
             justify-content: center;
             align-items: center;
-            gap: 14px;
+            gap: 10px 14px;
             z-index: 1000;
-            max-width: 96vw;
+            width: max-content;
+            max-width: calc(100vw - 16px);
             box-shadow: 0 4px 12px rgba(0,0,0,0.5);
         }
         .control-group {
             display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
             align-items: center;
-            gap: 10px;
+            gap: 7px;
         }
         .slider-group {
             display: flex;
             align-items: center;
             gap: 6px;
-            font-size: 0.8rem;
+            font-size: 0.78rem;
             color: #d1d5db;
             border-left: 1px solid #3a3a46;
             padding-left: 12px;
@@ -391,38 +425,119 @@
             color: #9ca3af;
         }
         .slider-group input[type="range"] {
-            width: 82px;
+            width: 78px;
             accent-color: #3b82f6;
             cursor: pointer;
         }
         .slider-value {
             font-family: monospace;
-            font-size: 0.78rem;
+            font-size: 0.76rem;
             color: #93c5fd;
-            min-width: 44px;
+            min-width: 40px;
             text-align: right;
         }
         #timestamp {
             font-family: monospace;
-            font-size: 0.92rem;
-            min-width: 115px;
+            font-size: 0.88rem;
+            min-width: 96px;
             text-align: center;
             color: #4da6ff;
         }
         .attribution {
             position: absolute;
-            bottom: 5px;
-            right: 10px;
-            font-size: 0.75rem;
+            bottom: 4px;
+            right: 8px;
+            font-size: 0.7rem;
             color: #aaa;
             z-index: 1000;
-            background: rgba(0,0,0,0.6);
+            background: rgba(0,0,0,0.65);
             padding: 2px 6px;
             border-radius: 3px;
+            max-width: calc(100vw - 16px);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
         .attribution a {
             color: #4da6ff;
             text-decoration: none;
+        }
+
+        /* Mobile / Phone Responsiveness */
+        @media (max-width: 768px) {
+            header {
+                padding: 8px 10px;
+                gap: 6px;
+            }
+            .header-title-group {
+                width: 100%;
+                justify-content: space-between;
+            }
+            header h1 {
+                font-size: 1rem;
+            }
+            .station-pill {
+                font-size: 0.72rem;
+                padding: 2px 6px;
+            }
+            .view-toggle {
+                width: 100%;
+                justify-content: flex-start;
+                gap: 5px;
+            }
+            .view-toggle button {
+                padding: 5px 8px;
+                font-size: 0.75rem;
+                flex: 1 1 auto;
+                text-align: center;
+            }
+            .alerts-panel {
+                top: 8px;
+                right: 8px;
+                left: 8px;
+                width: auto;
+                max-width: none;
+                padding: 8px 11px;
+            }
+            .settings-panel {
+                top: 8px;
+                left: 8px;
+                right: 8px;
+                width: auto;
+                max-width: none;
+                max-height: calc(100% - 155px);
+            }
+            .controls-overlay {
+                bottom: 22px;
+                padding: 7px 10px;
+                gap: 7px;
+            }
+            .controls-overlay button {
+                padding: 5px 8px;
+                font-size: 0.76rem;
+            }
+            #timestamp {
+                font-size: 0.8rem;
+                min-width: 76px;
+            }
+            .slider-group {
+                border-left: none;
+                padding-left: 0;
+                gap: 4px;
+                font-size: 0.74rem;
+            }
+            .slider-group input[type="range"] {
+                width: 64px;
+            }
+            .slider-value {
+                min-width: 34px;
+                font-size: 0.72rem;
+            }
+            .attribution {
+                bottom: 2px;
+                right: 6px;
+                font-size: 0.65rem;
+            }
         }
     </style>
 </head>
@@ -435,10 +550,10 @@
         </div>
         <div class="view-toggle">
             <button id="btn-settings" onclick="toggleSettingsPanel()">&#9881; Settings</button>
-            <button id="btn-rings-toggle" class="rings-active" onclick="toggleRangeRings()">Range Rings: ON</button>
-            <button id="btn-alerts-toggle" class="alerts-active" onclick="toggleAlertsLayer()">NWS Alerts: ON</button>
-            <button id="btn-interactive" class="active" onclick="switchView('interactive')">Interactive Map</button>
-            <button id="btn-nws" onclick="switchView('nws')">NWS Official Loop</button>
+            <button id="btn-rings-toggle" class="rings-active" onclick="toggleRangeRings()">Rings: ON</button>
+            <button id="btn-alerts-panel-toggle" class="alerts-active" onclick="toggleAlertsPanel()">Alerts Box: ON</button>
+            <button id="btn-interactive" class="active" onclick="switchView('interactive')">Map</button>
+            <button id="btn-nws" onclick="switchView('nws')">NWS Loop</button>
         </div>
     </header>
 
@@ -467,6 +582,10 @@
                     <input id="settings-rings-checkbox" type="checkbox" checked onchange="setRangeRingsVisible(this.checked)">
                     <span>Show 50-mile and 100-mile range rings</span>
                 </label>
+                <label class="checkbox-row">
+                    <input id="settings-alerts-panel-checkbox" type="checkbox" checked onchange="setAlertsPanelVisible(this.checked)">
+                    <span>Show NWS Warning Polygons window</span>
+                </label>
             </div>
 
             <div class="settings-section">
@@ -488,7 +607,10 @@
         <div class="alerts-panel" id="alerts-panel">
             <div class="alerts-header">
                 <span>NWS Warning Polygons</span>
-                <span class="alert-count-badge" id="alert-badge">Loading...</span>
+                <div class="alerts-header-right">
+                    <span class="alert-count-badge" id="alert-badge">Loading...</span>
+                    <button class="close-panel-btn" onclick="setAlertsPanelVisible(false)" title="Close NWS Warning Polygons window" aria-label="Close NWS Warning Polygons window">&times;</button>
+                </div>
             </div>
             <div id="alert-status-text" style="color: #9ca3af; font-size: 0.76rem;">
                 Click any colored polygon for warning details.
@@ -505,10 +627,10 @@
         
         <div class="controls-overlay" id="radar-controls">
             <div class="control-group">
-                <button onclick="prevFrame()">&#9664; Prev</button>
+                <button onclick="prevFrame()">&#9664;</button>
                 <button id="play-pause" onclick="togglePlay()">Pause</button>
-                <button onclick="nextFrame()">Next &#9654;</button>
-                <span id="timestamp">Loading radar...</span>
+                <button onclick="nextFrame()">&#9654;</button>
+                <span id="timestamp">Loading...</span>
                 <button onclick="refreshAll()" title="Refresh Radar & Alerts">&#8635;</button>
             </div>
 
@@ -562,6 +684,7 @@
             const defaults = {
                 station: "KJAX",
                 rangeRingsVisible: true,
+                alertsPanelVisible: true,
                 pin: null
             };
             try {
@@ -570,6 +693,7 @@
                 const parsed = JSON.parse(raw);
                 const validStation = RADAR_SITES[parsed.station] ? parsed.station : defaults.station;
                 const validRings = typeof parsed.rangeRingsVisible === "boolean" ? parsed.rangeRingsVisible : defaults.rangeRingsVisible;
+                const validAlertsPanel = typeof parsed.alertsPanelVisible === "boolean" ? parsed.alertsPanelVisible : defaults.alertsPanelVisible;
                 const validPin = (
                     parsed.pin &&
                     typeof parsed.pin.lat === "number" &&
@@ -585,6 +709,7 @@
                 return {
                     station: validStation,
                     rangeRingsVisible: validRings,
+                    alertsPanelVisible: validAlertsPanel,
                     pin: validPin
                 };
             } catch (err) {
@@ -599,6 +724,7 @@
                 const next = {
                     station: partialUpdate.station !== undefined ? partialUpdate.station : currentStation,
                     rangeRingsVisible: partialUpdate.rangeRingsVisible !== undefined ? partialUpdate.rangeRingsVisible : rangeRingsVisible,
+                    alertsPanelVisible: partialUpdate.alertsPanelVisible !== undefined ? partialUpdate.alertsPanelVisible : alertsPanelVisible,
                     pin: partialUpdate.pin !== undefined ? partialUpdate.pin : (viewerMarker ? {
                         lat: viewerMarker.getLatLng().lat,
                         lng: viewerMarker.getLatLng().lng,
@@ -614,10 +740,13 @@
         const initialPrefs = loadSavedPreferences();
         let currentStation = initialPrefs.station;
         let savedPinLabel = initialPrefs.pin ? initialPrefs.pin.label : "Viewer Location";
+        let alertsPanelVisible = initialPrefs.alertsPanelVisible;
+        let currentViewMode = "interactive";
 
         // Initialize map centered on saved radar site (or default KJAX)
         const initialSite = RADAR_SITES[currentStation];
-        const map = L.map('map').setView(initialSite.viewCoords, initialSite.zoom);
+        const map = L.map('map', { zoomControl: false }).setView(initialSite.viewCoords, initialSite.zoom);
+        L.control.zoom({ position: 'bottomleft' }).addTo(map);
 
         // Sync dropdown & header pill with initial station
         document.getElementById('radar-site-select').value = currentStation;
@@ -663,6 +792,37 @@
                 fillOpacity: 0.8
             }).bindTooltip(city.name, { permanent: false, direction: 'top' }).addTo(map);
         });
+
+        // ==========================================
+        // NWS WARNING POLYGONS WINDOW VISIBILITY
+        // ==========================================
+        function setAlertsPanelVisible(visible, shouldSave = true) {
+            alertsPanelVisible = Boolean(visible);
+            const panel = document.getElementById('alerts-panel');
+            const toggleBtn = document.getElementById('btn-alerts-panel-toggle');
+            const checkbox = document.getElementById('settings-alerts-panel-checkbox');
+
+            if (checkbox) checkbox.checked = alertsPanelVisible;
+
+            if (alertsPanelVisible && currentViewMode === "interactive") {
+                panel.classList.remove('closed');
+            } else {
+                panel.classList.add('closed');
+            }
+
+            if (toggleBtn) {
+                toggleBtn.textContent = alertsPanelVisible ? "Alerts Box: ON" : "Alerts Box: OFF";
+                toggleBtn.classList.toggle('alerts-active', alertsPanelVisible);
+            }
+
+            if (shouldSave) {
+                savePreferences({ alertsPanelVisible });
+            }
+        }
+
+        function toggleAlertsPanel() {
+            setAlertsPanelVisible(!alertsPanelVisible, true);
+        }
 
         // ==========================================
         // 50-MILE & 100-MILE NEXRAD RANGE RINGS
@@ -743,11 +903,11 @@
                 if (!map.hasLayer(rangeRingsGroup)) {
                     map.addLayer(rangeRingsGroup);
                 }
-                btn.textContent = "Range Rings: ON";
+                btn.textContent = "Rings: ON";
                 btn.classList.add('rings-active');
             } else {
                 map.removeLayer(rangeRingsGroup);
-                btn.textContent = "Range Rings: OFF";
+                btn.textContent = "Rings: OFF";
                 btn.classList.remove('rings-active');
             }
 
@@ -882,6 +1042,9 @@
                 btn.classList.add('pin-mode-active');
                 btn.textContent = "Click Anywhere on Map...";
                 mapEl.classList.add('crosshair-cursor');
+                if (window.innerWidth <= 768) {
+                    toggleSettingsPanel();
+                }
             } else {
                 btn.classList.remove('pin-mode-active');
                 btn.textContent = "Click Map to Drop Pin";
@@ -935,7 +1098,6 @@
         // NWS SEVERE WEATHER ALERTS & POLYGONS
         // ==========================================
         let alertsLayerGroup = L.layerGroup().addTo(map);
-        let alertsVisible = true;
 
         function getAlertColor(eventName) {
             const event = (eventName || "").toLowerCase();
@@ -1058,20 +1220,6 @@
             }
         }
 
-        function toggleAlertsLayer() {
-            const btn = document.getElementById('btn-alerts-toggle');
-            alertsVisible = !alertsVisible;
-            if (alertsVisible) {
-                map.addLayer(alertsLayerGroup);
-                btn.textContent = "NWS Alerts: ON";
-                btn.classList.add('alerts-active');
-            } else {
-                map.removeLayer(alertsLayerGroup);
-                btn.textContent = "NWS Alerts: OFF";
-                btn.classList.remove('alerts-active');
-            }
-        }
-
         // ==========================================
         // RAINVIEWER RADAR ANIMATION & SLIDERS
         // ==========================================
@@ -1128,7 +1276,7 @@
                 showFrame(currentIndex);
                 if (isPlaying) startAnimation();
             } catch (err) {
-                document.getElementById('timestamp').innerText = "Error loading radar";
+                document.getElementById('timestamp').innerText = "Error";
                 console.error("Failed to fetch radar data:", err);
             }
         }
@@ -1188,6 +1336,7 @@
 
         // Toggle between Interactive Leaflet Map and NWS Official Station GIF
         function switchView(view) {
+            currentViewMode = view;
             const mapEl = document.getElementById('map');
             const controlsEl = document.getElementById('radar-controls');
             const attrEl = document.getElementById('rv-attr');
@@ -1200,16 +1349,16 @@
                 mapEl.style.display = 'block';
                 controlsEl.style.display = 'flex';
                 attrEl.style.display = 'block';
-                alertsPanel.style.display = 'block';
                 nwsEl.style.display = 'none';
                 btnInt.classList.add('active');
                 btnNws.classList.remove('active');
+                setAlertsPanelVisible(alertsPanelVisible, false);
                 map.invalidateSize();
             } else {
                 mapEl.style.display = 'none';
                 controlsEl.style.display = 'none';
                 attrEl.style.display = 'none';
-                alertsPanel.style.display = 'none';
+                alertsPanel.classList.add('closed');
                 nwsEl.style.display = 'flex';
                 btnInt.classList.remove('active');
                 btnNws.classList.add('active');
@@ -1227,8 +1376,9 @@
             fetchNWSAlerts();
         }
 
-        // Restore saved range rings & dropped pin, then load radar & alerts
+        // Restore saved preferences, range rings & dropped pin, then load radar & alerts
         setRangeRingsVisible(rangeRingsVisible, false);
+        setAlertsPanelVisible(alertsPanelVisible, false);
         if (initialPrefs.pin) {
             placeViewerPin(initialPrefs.pin.lat, initialPrefs.pin.lng, initialPrefs.pin.label, false, false);
             map.setView([initialPrefs.pin.lat, initialPrefs.pin.lng], Math.max(initialSite.zoom, 9));
