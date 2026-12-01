@@ -1064,7 +1064,7 @@
 
         // Initialize map centered on saved radar site (or default KJAX)
         const initialSite = RADAR_SITES[currentStation];
-        const map = L.map('map', { zoomControl: false }).setView(initialSite.viewCoords, initialSite.zoom);
+        const map = L.map('map', { zoomControl: false, attributionControl: false }).setView(initialSite.viewCoords, initialSite.zoom);
         L.control.zoom({ position: 'bottomleft' }).addTo(map);
 
         // Sync picker & header pill with initial station
@@ -1074,7 +1074,7 @@
 
         // Standard OpenStreetMap base layer with dark-mode CSS class
         L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            attribution: '&copy; OpenStreetMap contributors',
+            attribution: '',
             maxZoom: 18,
             className: 'dark-osm-tiles'
         }).addTo(map);
