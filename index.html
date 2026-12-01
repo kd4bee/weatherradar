@@ -514,21 +514,6 @@
             text-align: center;
             color: #4da6ff;
         }
-        .attribution {
-            position: absolute;
-            bottom: 4px;
-            right: 8px;
-            font-size: 0.7rem;
-            color: #aaa;
-            z-index: 1000;
-            background: rgba(0,0,0,0.65);
-            padding: 2px 6px;
-            border-radius: 3px;
-            max-width: calc(100vw - 16px);
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
 
         /* Mobile / Phone Responsiveness */
         @media (max-width: 768px) {
@@ -599,11 +584,6 @@
             .slider-value {
                 min-width: 34px;
                 font-size: 0.72rem;
-            }
-            .attribution {
-                bottom: 2px;
-                right: 6px;
-                font-size: 0.65rem;
             }
         }
     </style>
@@ -714,10 +694,6 @@
                 <input id="speed-slider" type="range" min="200" max="1500" step="100" value="600" oninput="setPlaybackSpeed(this.value)">
                 <span id="speed-value" class="slider-value">0.6s</span>
             </div>
-        </div>
-
-        <div class="attribution" id="rv-attr">
-            Radar: RainViewer &bull; Alerts: NWS
         </div>
 
         <!-- Static NWS GIF Fallback/Alternative -->
@@ -1830,7 +1806,6 @@
             currentViewMode = view;
             const mapEl = document.getElementById('map');
             const controlsEl = document.getElementById('radar-controls');
-            const attrEl = document.getElementById('rv-attr');
             const alertsPanel = document.getElementById('alerts-panel');
             const nwsEl = document.getElementById('nws-container');
             const btnInt = document.getElementById('btn-interactive');
@@ -1839,7 +1814,6 @@
             if (view === 'interactive') {
                 mapEl.style.display = 'block';
                 controlsEl.style.display = 'flex';
-                attrEl.style.display = 'block';
                 nwsEl.style.display = 'none';
                 btnInt.classList.add('active');
                 btnNws.classList.remove('active');
@@ -1848,7 +1822,6 @@
             } else {
                 mapEl.style.display = 'none';
                 controlsEl.style.display = 'none';
-                attrEl.style.display = 'none';
                 alertsPanel.classList.add('closed');
                 nwsEl.style.display = 'flex';
                 btnInt.classList.remove('active');
