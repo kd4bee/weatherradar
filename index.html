@@ -112,6 +112,14 @@
             background-color: #0369a1;
             border-color: #38bdf8;
         }
+        button.tropics-active {
+            background-color: #c2410c;
+            border-color: #fb923c;
+        }
+        button.test-storm-active {
+            background-color: #be123c;
+            border-color: #fb7185;
+        }
         button.legend-active {
             background-color: #4338ca;
             border-color: #818cf8;
@@ -213,7 +221,54 @@
             padding: 1px 4px;
             white-space: nowrap;
         }
-        /* Weather Fronts Legend Box */
+        /* NHC Tropical Cyclone & Disturbance Markers */
+        .nhc-storm-badge {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            font-weight: 900;
+            font-family: Arial, Helvetica, sans-serif;
+            color: #ffffff;
+            border: 2px solid #ffffff;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.85);
+            user-select: none;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.8);
+        }
+        .nhc-current-swirl {
+            position: relative;
+            width: 34px;
+            height: 34px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .nhc-swirl-ring {
+            position: absolute;
+            inset: 0;
+            border-radius: 50%;
+            border: 3px dashed #ffffff;
+            animation: spinHurricane 6s linear infinite;
+            opacity: 0.9;
+        }
+        .nhc-disturbance-x {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            font-weight: 900;
+            font-size: 0.85rem;
+            color: #fff;
+            border: 2px solid #fff;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.8);
+        }
+        @keyframes spinHurricane {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(-360deg); }
+        }
+        /* Weather Fronts & Tropics Legend Box */
         .fronts-legend-panel {
             position: absolute;
             bottom: 92px;
@@ -224,7 +279,7 @@
             border-radius: 8px;
             padding: 9px 12px;
             z-index: 1000;
-            width: 210px;
+            width: 225px;
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
             font-size: 0.78rem;
         }
@@ -281,7 +336,7 @@
             border-radius: 8px;
             padding: 14px 16px;
             z-index: 1002;
-            width: 340px;
+            width: 350px;
             max-width: calc(100vw - 24px);
             max-height: calc(100% - 140px);
             overflow-y: auto;
@@ -303,9 +358,13 @@
         }
         .settings-section {
             margin-bottom: 14px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid #2d2d37;
         }
         .settings-section:last-child {
             margin-bottom: 0;
+            padding-bottom: 0;
+            border-bottom: none;
         }
         .settings-section > label {
             display: block;
@@ -329,6 +388,17 @@
             width: 15px;
             height: 15px;
             cursor: pointer;
+        }
+        .tropics-status-box {
+            margin-top: 8px;
+            font-size: 0.77rem;
+            color: #fdba74;
+            font-family: monospace;
+            background: #16161c;
+            padding: 6px 8px;
+            border-radius: 4px;
+            border: 1px solid #3a2e28;
+            line-height: 1.45;
         }
 
         /* Cross-platform Custom Radar Picker with Red State Headers */
@@ -546,8 +616,8 @@
             border: 1px solid #444;
         }
         .alert-popup {
-            max-width: 280px;
-            max-height: 240px;
+            max-width: 295px;
+            max-height: 250px;
             overflow-y: auto;
             font-size: 0.85rem;
             line-height: 1.4;
@@ -708,7 +778,7 @@
             .fronts-legend-panel {
                 bottom: 118px;
                 left: 8px;
-                width: 185px;
+                width: 195px;
                 padding: 7px 10px;
                 font-size: 0.72rem;
             }
@@ -765,6 +835,8 @@
         <div class="view-toggle">
             <button id="btn-install-pwa" class="install-btn" style="display: none;" onclick="installPWA()">Install App</button>
             <button id="btn-settings" onclick="toggleSettingsPanel()">&#9881; Settings</button>
+            <button id="btn-tropics-toggle" class="tropics-active" onclick="toggleTropics()">Tropics: ON</button>
+            <button id="btn-test-hurricane-toggle" onclick="toggleTestHurricane()">Test Storm: OFF</button>
             <button id="btn-rings-toggle" class="rings-active" onclick="toggleRangeRings()">Rings: ON</button>
             <button id="btn-fronts-toggle" class="fronts-active" onclick="toggleFronts()">Fronts: ON</button>
             <button id="btn-pressure-toggle" class="pressure-active" onclick="togglePressureCenters()">H/L Centers: ON</button>
@@ -783,8 +855,23 @@
         <!-- Settings Tab / Panel -->
         <div class="settings-panel" id="settings-panel">
             <div class="settings-header">
-                <span>Radar &amp; Location Settings</span>
+                <span>Radar, Tropics &amp; Location Settings</span>
                 <button onclick="toggleSettingsPanel()" style="padding: 2px 8px; font-size: 0.8rem;">&times;</button>
+            </div>
+
+            <div class="settings-section">
+                <label>NHC Tropical &amp; Hurricane Tracker</label>
+                <label class="checkbox-row">
+                    <input id="settings-tropics-checkbox" type="checkbox" checked onchange="setTropicsVisible(this.checked)">
+                    <span>Track NHC disturbances, depressions &amp; hurricanes</span>
+                </label>
+                <label class="checkbox-row">
+                    <input id="settings-test-hurricane-checkbox" type="checkbox" onchange="setTestHurricaneVisible(this.checked)">
+                    <span>Enable Test Hurricane off Florida coast (Cat 4)</span>
+                </label>
+                <div class="tropics-status-box" id="tropics-status-text">
+                    Checking NHC active storms &amp; outlook...
+                </div>
             </div>
 
             <div class="settings-section">
@@ -812,7 +899,7 @@
                 </label>
                 <label class="checkbox-row">
                     <input id="settings-fronts-legend-checkbox" type="checkbox" checked onchange="setFrontsLegendVisible(this.checked)">
-                    <span>Show weather fronts legend box</span>
+                    <span>Show weather fronts &amp; tropics legend box</span>
                 </label>
                 <label class="checkbox-row">
                     <input id="settings-pin-wx-checkbox" type="checkbox" checked onchange="setPinWeatherVisible(this.checked)">
@@ -840,11 +927,11 @@
             </div>
         </div>
 
-        <!-- Weather Fronts Legend -->
+        <!-- Weather Fronts & Tropics Legend -->
         <div class="fronts-legend-panel" id="fronts-legend-panel">
             <div class="fronts-legend-header">
-                <span>Surface Fronts Legend</span>
-                <button class="close-panel-btn" onclick="setFrontsLegendVisible(false)" title="Close Surface Fronts Legend" aria-label="Close Surface Fronts Legend">&times;</button>
+                <span>Fronts &amp; NHC Tropics</span>
+                <button class="close-panel-btn" onclick="setFrontsLegendVisible(false)" title="Close Legend" aria-label="Close Legend">&times;</button>
             </div>
             <div class="front-legend-list">
                 <div class="front-legend-row">
@@ -872,6 +959,20 @@
                         <span style="color:#3b82f6;">H</span>/<span style="color:#ef4444;">L</span>
                     </span>
                     <span>High / Low Pressure (mb)</span>
+                </div>
+                <div class="front-legend-row" style="margin-top:3px; padding-top:4px; border-top:1px solid #333;">
+                    <span class="swatch" style="background:rgba(249,115,22,0.35); border:1.5px solid #fb923c; width:26px;"></span>
+                    <span>NHC Forecast Cone</span>
+                </div>
+                <div class="front-legend-row">
+                    <span style="display:inline-flex; gap:3px; width:26px; justify-content:center; font-weight:800; font-size:0.7rem;">
+                        <span style="color:#38bdf8;">TD</span><span style="color:#facc15;">TS</span><span style="color:#ef4444;">H</span>
+                    </span>
+                    <span>Cyclone Track &amp; Category</span>
+                </div>
+                <div class="front-legend-row">
+                    <span class="swatch" style="background:rgba(234,179,8,0.35); border:1.5px dashed #eab308; width:26px;"></span>
+                    <span>Disturbance Outlook Area</span>
                 </div>
             </div>
         </div>
@@ -904,7 +1005,7 @@
                 <button id="play-pause" onclick="togglePlay()">Pause</button>
                 <button onclick="nextFrame()">&#9654;</button>
                 <span id="timestamp">Loading...</span>
-                <button onclick="refreshAll()" title="Refresh Radar & Alerts">&#8635;</button>
+                <button onclick="refreshAll()" title="Refresh Radar, Tropics & Alerts">&#8635;</button>
             </div>
 
             <div class="slider-group">
@@ -921,7 +1022,7 @@
         </div>
 
         <div class="attribution" id="rv-attr">
-            Radar: <a href="https://www.rainviewer.com/" target="_blank">RainViewer</a> &bull; Alerts: <a href="https://www.weather.gov/" target="_blank">NWS</a>
+            Radar: <a href="https://www.rainviewer.com/" target="_blank">RainViewer</a> &bull; Alerts &amp; Tropics: <a href="https://www.nhc.noaa.gov/" target="_blank">NWS / NHC</a>
         </div>
 
         <!-- Static NWS GIF Fallback/Alternative -->
@@ -978,7 +1079,7 @@
             const manifestObj = {
                 name: "Live Doppler Radar & NWS Alerts",
                 short_name: "Doppler Radar",
-                description: "Live Doppler radar loop, NWS watches & warnings, surface fronts, H/L pressure centers, and pin weather.",
+                description: "Live Doppler radar loop, NWS watches & warnings, NHC hurricane tracker, surface fronts, H/L pressure centers, and pin weather.",
                 start_url: window.location.href,
                 scope: "./",
                 display: "standalone",
@@ -1361,6 +1462,8 @@
                 rangeRingsVisible: true,
                 frontsVisible: true,
                 pressureCentersVisible: true,
+                tropicsVisible: true,
+                testHurricaneVisible: false,
                 frontsLegendVisible: true,
                 pinWeatherVisible: true,
                 alertsPanelVisible: true,
@@ -1374,6 +1477,8 @@
                 const validRings = typeof parsed.rangeRingsVisible === "boolean" ? parsed.rangeRingsVisible : defaults.rangeRingsVisible;
                 const validFronts = typeof parsed.frontsVisible === "boolean" ? parsed.frontsVisible : defaults.frontsVisible;
                 const validPressure = typeof parsed.pressureCentersVisible === "boolean" ? parsed.pressureCentersVisible : defaults.pressureCentersVisible;
+                const validTropics = typeof parsed.tropicsVisible === "boolean" ? parsed.tropicsVisible : defaults.tropicsVisible;
+                const validTestHurricane = typeof parsed.testHurricaneVisible === "boolean" ? parsed.testHurricaneVisible : defaults.testHurricaneVisible;
                 const validFrontsLegend = typeof parsed.frontsLegendVisible === "boolean" ? parsed.frontsLegendVisible : defaults.frontsLegendVisible;
                 const validPinWeather = typeof parsed.pinWeatherVisible === "boolean" ? parsed.pinWeatherVisible : defaults.pinWeatherVisible;
                 const validAlertsPanel = typeof parsed.alertsPanelVisible === "boolean" ? parsed.alertsPanelVisible : defaults.alertsPanelVisible;
@@ -1394,6 +1499,8 @@
                     rangeRingsVisible: validRings,
                     frontsVisible: validFronts,
                     pressureCentersVisible: validPressure,
+                    tropicsVisible: validTropics,
+                    testHurricaneVisible: validTestHurricane,
                     frontsLegendVisible: validFrontsLegend,
                     pinWeatherVisible: validPinWeather,
                     alertsPanelVisible: validAlertsPanel,
@@ -1413,6 +1520,8 @@
                     rangeRingsVisible: partialUpdate.rangeRingsVisible !== undefined ? partialUpdate.rangeRingsVisible : rangeRingsVisible,
                     frontsVisible: partialUpdate.frontsVisible !== undefined ? partialUpdate.frontsVisible : frontsVisible,
                     pressureCentersVisible: partialUpdate.pressureCentersVisible !== undefined ? partialUpdate.pressureCentersVisible : pressureCentersVisible,
+                    tropicsVisible: partialUpdate.tropicsVisible !== undefined ? partialUpdate.tropicsVisible : tropicsVisible,
+                    testHurricaneVisible: partialUpdate.testHurricaneVisible !== undefined ? partialUpdate.testHurricaneVisible : testHurricaneVisible,
                     frontsLegendVisible: partialUpdate.frontsLegendVisible !== undefined ? partialUpdate.frontsLegendVisible : frontsLegendVisible,
                     pinWeatherVisible: partialUpdate.pinWeatherVisible !== undefined ? partialUpdate.pinWeatherVisible : pinWeatherVisible,
                     alertsPanelVisible: partialUpdate.alertsPanelVisible !== undefined ? partialUpdate.alertsPanelVisible : alertsPanelVisible,
@@ -1457,6 +1566,9 @@
         map.createPane('ringsPane');
         map.getPane('ringsPane').style.zIndex = 420;
 
+        map.createPane('tropicsConePane');
+        map.getPane('tropicsConePane').style.zIndex = 428;
+
         map.createPane('frontsPane');
         map.getPane('frontsPane').style.zIndex = 435;
 
@@ -1465,6 +1577,9 @@
 
         map.createPane('alertsPane');
         map.getPane('alertsPane').style.zIndex = 450;
+
+        map.createPane('tropicsTrackPane');
+        map.getPane('tropicsTrackPane').style.zIndex = 465;
 
         function selectRadarFromMap(stationCode) {
             map.closePopup();
@@ -1507,6 +1622,480 @@
                 fillOpacity: 0.7
             }).bindTooltip(city.name, { permanent: false, direction: 'top' }).addTo(map);
         });
+
+        // ==========================================
+        // NHC TROPICAL DISTURBANCES, DEPRESSIONS & HURRICANES + TEST STORM
+        // ==========================================
+        let nhcLiveLayerGroup = L.layerGroup().addTo(map);
+        let testHurricaneLayerGroup = L.layerGroup().addTo(map);
+        let tropicsVisible = initialPrefs.tropicsVisible;
+        let testHurricaneVisible = initialPrefs.testHurricaneVisible;
+        let tropicsLoadedOnce = false;
+
+        function getCycloneCategoryInfo(windMph, stormTypeRaw = "") {
+            const typeUpper = String(stormTypeRaw || "").toUpperCase();
+            const mph = Number(windMph) || 0;
+
+            if (typeUpper.includes("DISTURBANCE") || typeUpper.includes("INVEST") || typeUpper.includes("AREA")) {
+                return { code: "X", label: "Tropical Disturbance", color: "#eab308", radius: 11 };
+            }
+            if (mph >= 157) return { code: "5", label: "Category 5 Major Hurricane", color: "#d946ef", radius: 16 };
+            if (mph >= 130) return { code: "4", label: "Category 4 Major Hurricane", color: "#ef4444", radius: 15 };
+            if (mph >= 111) return { code: "3", label: "Category 3 Major Hurricane", color: "#f97316", radius: 15 };
+            if (mph >= 96)  return { code: "2", label: "Category 2 Hurricane", color: "#fb923c", radius: 14 };
+            if (mph >= 74)  return { code: "1", label: "Category 1 Hurricane", color: "#facc15", radius: 14 };
+            if (mph >= 39 || typeUpper === "TS" || typeUpper.includes("TROPICAL STORM")) {
+                return { code: "TS", label: "Tropical Storm", color: "#22c55e", radius: 13 };
+            }
+            if (typeUpper === "TD" || typeUpper.includes("DEPRESSION") || mph > 0) {
+                return { code: "TD", label: "Tropical Depression", color: "#38bdf8", radius: 12 };
+            }
+            return { code: "PTC", label: "Potential Tropical Cyclone", color: "#94a3b8", radius: 12 };
+        }
+
+        function createCyclonePointMarker(latLng, catInfo, isCurrent = false) {
+            if (isCurrent) {
+                const icon = L.divIcon({
+                    className: '',
+                    html:
+                        `<div class="nhc-current-swirl">` +
+                        `<div class="nhc-swirl-ring" style="border-color:${catInfo.color};"></div>` +
+                        `<div class="nhc-storm-badge" style="width:24px;height:24px;background:${catInfo.color};font-size:0.75rem;">${catInfo.code}</div>` +
+                        `</div>`,
+                    iconSize: [34, 34],
+                    iconAnchor: [17, 17],
+                    popupAnchor: [0, -17]
+                });
+                return L.marker(latLng, { icon, pane: 'tropicsTrackPane' });
+            }
+
+            const size = catInfo.radius * 2;
+            const icon = L.divIcon({
+                className: '',
+                html: `<div class="nhc-storm-badge" style="width:${size}px;height:${size}px;background:${catInfo.color};font-size:0.7rem;">${catInfo.code}</div>`,
+                iconSize: [size, size],
+                iconAnchor: [catInfo.radius, catInfo.radius],
+                popupAnchor: [0, -catInfo.radius]
+            });
+            return L.marker(latLng, { icon, pane: 'tropicsTrackPane' });
+        }
+
+        function getOutlookProbabilityColor(probRaw) {
+            const num = parseInt(String(probRaw || "0").replace(/\D/g, ""), 10) || 0;
+            if (num >= 70) return { color: "#ef4444", tier: "High (≥70%)" };
+            if (num >= 40) return { color: "#f97316", tier: "Medium (40–60%)" };
+            return { color: "#eab308", tier: "Low (<40%)" };
+        }
+
+        async function fetchNHCTropicalSystems() {
+            const statusBox = document.getElementById('tropics-status-text');
+            if (!tropicsVisible) return;
+
+            try {
+                const NHC_MAPSERVER = "https://mapservices.weather.noaa.gov/tropical/rest/services/tropical/NHC_tropical_weather/MapServer";
+                let activeStormCount = 0;
+                let outlookAreaCount = 0;
+
+                // 1. Fetch NHC Tropical Weather Outlook (7-day & 2-day disturbance areas & points)
+                // Layer 0 = 2-Day Outlook Points, Layer 1 = 2-Day Outlook Areas, Layer 2 = 7-Day Outlook Points, Layer 3 = 7-Day Outlook Areas
+                const outlookQueries = [
+                    { id: 3, kind: "area", label: "7-Day Tropical Weather Outlook" },
+                    { id: 2, kind: "point", label: "7-Day Tropical Disturbance" }
+                ];
+
+                nhcLiveLayerGroup.clearLayers();
+
+                for (const q of outlookQueries) {
+                    try {
+                        const res = await fetch(`${NHC_MAPSERVER}/${q.id}/query?where=1%3D1&outFields=*&f=geojson`);
+                        if (!res.ok) continue;
+                        const geo = await res.json();
+                        const feats = Array.isArray(geo.features) ? geo.features : [];
+
+                        feats.forEach(feat => {
+                            const props = feat.properties || {};
+                            const prob7d = props.prob7day || props.prob2day || props.risk7day || props.risk2day || "N/A";
+                            const basin = props.basin || "Atlantic / E. Pacific";
+                            const discussion = props.discussion || props.outlook || "Monitored by National Hurricane Center.";
+                            const probStyle = getOutlookProbabilityColor(prob7d);
+
+                            if (q.kind === "area" && feat.geometry) {
+                                outlookAreaCount++;
+                                const poly = L.geoJSON(feat, {
+                                    pane: 'tropicsConePane',
+                                    style: {
+                                        color: probStyle.color,
+                                        weight: 2,
+                                        dashArray: "6, 5",
+                                        fillColor: probStyle.color,
+                                        fillOpacity: 0.22
+                                    }
+                                });
+                                poly.bindTooltip(`NHC Tropical Disturbance • ${prob7d} Formation Chance`, { sticky: true });
+                                poly.bindPopup(
+                                    `<div class="alert-popup">` +
+                                    `<h3 style="color:#fde047;">NHC Tropical Disturbance Outlook</h3>` +
+                                    `<div class="meta">Basin: ${escapeHtml(basin)} &bull; 7-Day Chance: <strong>${escapeHtml(String(prob7d))}</strong></div>` +
+                                    `<p>${escapeHtml(discussion)}</p>` +
+                                    `</div>`
+                                );
+                                nhcLiveLayerGroup.addLayer(poly);
+                            } else if (q.kind === "point" && feat.geometry) {
+                                const latLng = getPointLatLng(feat.geometry);
+                                if (latLng) {
+                                    const xIcon = L.divIcon({
+                                        className: '',
+                                        html: `<div class="nhc-disturbance-x" style="background:${probStyle.color};">X</div>`,
+                                        iconSize: [22, 22],
+                                        iconAnchor: [11, 11]
+                                    });
+                                    const m = L.marker(latLng, { icon: xIcon, pane: 'tropicsTrackPane' });
+                                    m.bindTooltip(`Tropical Disturbance (${prob7d})`, { direction: 'top' });
+                                    m.bindPopup(
+                                        `<div class="alert-popup">` +
+                                        `<h3 style="color:#fde047;">Tropical Disturbance Center</h3>` +
+                                        `<div class="meta">7-Day Formation Chance: <strong>${escapeHtml(String(prob7d))}</strong></div>` +
+                                        `<p>${escapeHtml(discussion)}</p>` +
+                                        `</div>`
+                                    );
+                                    nhcLiveLayerGroup.addLayer(m);
+                                }
+                            }
+                        });
+                    } catch (innerErr) {
+                        console.warn(`NHC outlook layer ${q.id} skipped:`, innerErr);
+                    }
+                }
+
+                // 2. Fetch Active Tropical Cyclones (AT1-AT5 Atlantic, EP1-EP5 East Pacific, CP1-CP5 Central Pacific)
+                // Using official NHC MapServer bin offsets (AT1..AT5 start at layer 5, step 26; EP1..EP5 start at 135, step 26; CP1..CP5 start at 265, step 26)
+                const stormBins = [];
+                for (let i = 0; i < 5; i++) stormBins.push({ name: `AT${i + 1}`, base: 5 + i * 26 });
+                for (let i = 0; i < 5; i++) stormBins.push({ name: `EP${i + 1}`, base: 135 + i * 26 });
+                for (let i = 0; i < 5; i++) stormBins.push({ name: `CP${i + 1}`, base: 265 + i * 26 });
+
+                await runWithConcurrency(stormBins, 5, async (bin) => {
+                    // base+1 = Forecast Points, base+2 = Forecast Track, base+3 = Forecast Cone, base+7 = Past Track
+                    const [ptsRes, trkRes, coneRes, pastRes] = await Promise.all([
+                        fetch(`${NHC_MAPSERVER}/${bin.base + 1}/query?where=1%3D1&outFields=*&f=geojson`).catch(() => null),
+                        fetch(`${NHC_MAPSERVER}/${bin.base + 2}/query?where=1%3D1&outFields=*&f=geojson`).catch(() => null),
+                        fetch(`${NHC_MAPSERVER}/${bin.base + 3}/query?where=1%3D1&outFields=*&f=geojson`).catch(() => null),
+                        fetch(`${NHC_MAPSERVER}/${bin.base + 7}/query?where=1%3D1&outFields=*&f=geojson`).catch(() => null)
+                    ]);
+
+                    if (!ptsRes || !ptsRes.ok) return;
+                    const ptsGeo = await ptsRes.json();
+                    const ptFeatures = Array.isArray(ptsGeo.features) ? ptsGeo.features : [];
+                    if (ptFeatures.length === 0) return;
+
+                    activeStormCount++;
+
+                    // Past Track
+                    if (pastRes && pastRes.ok) {
+                        const pastGeo = await pastRes.json();
+                        if (Array.isArray(pastGeo.features) && pastGeo.features.length > 0) {
+                            nhcLiveLayerGroup.addLayer(L.geoJSON(pastGeo, {
+                                pane: 'tropicsTrackPane',
+                                style: { color: "#94a3b8", weight: 2.5, opacity: 0.85 }
+                            }));
+                        }
+                    }
+
+                    // Forecast Cone
+                    if (coneRes && coneRes.ok) {
+                        const coneGeo = await coneRes.json();
+                        if (Array.isArray(coneGeo.features) && coneGeo.features.length > 0) {
+                            const coneLayer = L.geoJSON(coneGeo, {
+                                pane: 'tropicsConePane',
+                                style: {
+                                    color: "#fb923c",
+                                    weight: 2,
+                                    fillColor: "#f97316",
+                                    fillOpacity: 0.24
+                                }
+                            });
+                            coneLayer.bindTooltip(`${bin.name} 5-Day Forecast Cone of Uncertainty`, { sticky: true });
+                            nhcLiveLayerGroup.addLayer(coneLayer);
+                        }
+                    }
+
+                    // Forecast Track Line
+                    if (trkRes && trkRes.ok) {
+                        const trkGeo = await trkRes.json();
+                        if (Array.isArray(trkGeo.features) && trkGeo.features.length > 0) {
+                            nhcLiveLayerGroup.addLayer(L.geoJSON(trkGeo, {
+                                pane: 'tropicsTrackPane',
+                                style: { color: "#ffffff", weight: 3, opacity: 0.95 }
+                            }));
+                        }
+                    }
+
+                    // Forecast Points
+                    ptFeatures.forEach((f, idx) => {
+                        const latLng = getPointLatLng(f.geometry);
+                        if (!latLng) return;
+                        const p = f.properties || {};
+                        const stormName = p.stormname || p.name || bin.name;
+                        const stormType = p.stormtype || p.tcdvlp || "Tropical Cyclone";
+                        const maxWindKt = Number(p.maxwind || 0);
+                        const maxWindMph = maxWindKt ? Math.round(maxWindKt * 1.15078) : (Number(p.gust) || 0);
+                        const mslp = p.mslp ? `${p.mslp} mb` : "N/A";
+                        const validTime = p.datelbl || p.validtime || (idx === 0 ? "Current Position" : `Forecast +${p.tau || ""}h`);
+                        const catInfo = getCycloneCategoryInfo(maxWindMph, stormType);
+                        const isCurrent = idx === 0 || Number(p.tau) === 0;
+
+                        const marker = createCyclonePointMarker(latLng, catInfo, isCurrent);
+                        marker.bindTooltip(`${stormName} (${catInfo.label}) • ${maxWindMph} mph`, { direction: 'top' });
+                        marker.bindPopup(
+                            `<div class="alert-popup">` +
+                            `<h3 style="color:#fb923c;">${escapeHtml(stormName)} &mdash; ${escapeHtml(catInfo.label)}</h3>` +
+                            `<div class="meta">Valid: ${escapeHtml(String(validTime))}<br>Advisory Bin: ${escapeHtml(bin.name)}</div>` +
+                            `<p>` +
+                            `<strong>Max Sustained Winds:</strong> ${maxWindMph} mph (${maxWindKt} kt)<br>` +
+                            `<strong>Minimum Central Pressure:</strong> ${escapeHtml(mslp)}<br>` +
+                            `<strong>Coordinates:</strong> ${latLng[0].toFixed(2)}&deg;N, ${Math.abs(latLng[1]).toFixed(2)}&deg;W` +
+                            `</p>` +
+                            `</div>`
+                        );
+                        nhcLiveLayerGroup.addLayer(marker);
+                    });
+                });
+
+                tropicsLoadedOnce = true;
+
+                if (statusBox) {
+                    const testNote = testHurricaneVisible ? " | Test Storm: ACTIVE" : "";
+                    if (activeStormCount > 0 || outlookAreaCount > 0) {
+                        statusBox.textContent = `NHC Live: ${activeStormCount} active cyclone(s), ${outlookAreaCount} outlook area(s)${testNote}`;
+                    } else {
+                        statusBox.textContent = `NHC Live: 0 active cyclones or disturbances right now${testNote}`;
+                    }
+                }
+            } catch (err) {
+                console.warn("Could not fetch NHC tropical data:", err);
+                if (statusBox) {
+                    statusBox.textContent = "NHC Live feed temporarily unavailable." + (testHurricaneVisible ? " (Test Storm ACTIVE)" : "");
+                }
+            }
+        }
+
+        function buildTestHurricaneFlorida() {
+            testHurricaneLayerGroup.clearLayers();
+
+            // Simulated Category 4 Hurricane "ATLAS" off the East Coast of Florida
+            const pastTrack = [
+                [22.4, -72.8],
+                [23.8, -74.5],
+                [25.3, -76.2],
+                [26.6, -77.5],
+                [27.8, -78.6] // Current position ~125 mi ESE of Melbourne / Cape Canaveral, FL
+            ];
+
+            const forecastPoints = [
+                { coords: [27.8, -78.6], time: "Current Advisory (Now)", windMph: 140, pressureMb: 942, type: "HU", motion: "NNW at 12 mph", isCurrent: true },
+                { coords: [28.9, -79.4], time: "+12 Hours", windMph: 145, pressureMb: 938, type: "HU", motion: "NNW at 12 mph", isCurrent: false },
+                { coords: [30.1, -80.4], time: "+24 Hours (Approaching NE FL / JAX)", windMph: 135, pressureMb: 945, type: "HU", motion: "NW at 11 mph", isCurrent: false },
+                { coords: [31.2, -81.5], time: "+36 Hours (Coastal GA / NE FL Landfall)", windMph: 115, pressureMb: 956, type: "HU", motion: "NW at 10 mph", isCurrent: false },
+                { coords: [32.5, -82.6], time: "+48 Hours (Inland GA)", windMph: 80, pressureMb: 974, type: "HU", motion: "NNW at 10 mph", isCurrent: false },
+                { coords: [34.4, -83.1], time: "+72 Hours (Upstate SC / NC)", windMph: 50, pressureMb: 990, type: "TS", motion: "N at 11 mph", isCurrent: false }
+            ];
+
+            // 5-Day Cone of Uncertainty Polygon off FL/GA/SC coast
+            const conePolygonCoords = [
+                [27.5, -78.9],
+                [28.5, -80.1],
+                [29.6, -81.5],
+                [30.7, -82.9],
+                [32.0, -84.3],
+                [34.1, -85.2],
+                [35.2, -84.1],
+                [35.0, -81.4],
+                [33.1, -80.6],
+                [31.7, -79.8],
+                [30.4, -79.1],
+                [29.1, -78.5],
+                [28.0, -78.2]
+            ];
+
+            const coneLayer = L.polygon(conePolygonCoords, {
+                pane: 'tropicsConePane',
+                color: "#fb7185",
+                weight: 2.2,
+                fillColor: "#f43f5e",
+                fillOpacity: 0.24
+            });
+            coneLayer.bindTooltip("TEST HURRICANE ATLAS — 5-Day Forecast Cone of Uncertainty", { sticky: true });
+            coneLayer.bindPopup(
+                `<div class="alert-popup">` +
+                `<h3 style="color:#fb7185;">TEST MODE: Hurricane ATLAS Cone</h3>` +
+                `<div class="meta">Simulated NHC Forecast Cone (Off Florida Coast)</div>` +
+                `<p>The forecast cone contains the probable path of the storm center. Hazardous hurricane-force winds and storm surge extend well outside the cone.</p>` +
+                `</div>`
+            );
+            testHurricaneLayerGroup.addLayer(coneLayer);
+
+            // Wind Radii around current center (34 kt Tropical Storm & 64 kt Hurricane force)
+            const currentPos = forecastPoints[0].coords;
+            const tsWindRing = L.circle(currentPos, {
+                pane: 'tropicsConePane',
+                radius: 145 * MILES_TO_METERS,
+                color: "#fb923c",
+                weight: 1.5,
+                dashArray: "5, 5",
+                fillColor: "#fb923c",
+                fillOpacity: 0.12
+            });
+            tsWindRing.bindTooltip("TEST Hurricane ATLAS: Tropical Storm Force Wind Field (39+ mph)", { sticky: true });
+
+            const huWindRing = L.circle(currentPos, {
+                pane: 'tropicsConePane',
+                radius: 55 * MILES_TO_METERS,
+                color: "#ef4444",
+                weight: 2,
+                fillColor: "#ef4444",
+                fillOpacity: 0.22
+            });
+            huWindRing.bindTooltip("TEST Hurricane ATLAS: Hurricane Force Wind Field (74+ mph)", { sticky: true });
+
+            testHurricaneLayerGroup.addLayer(tsWindRing);
+            testHurricaneLayerGroup.addLayer(huWindRing);
+
+            // Past Track Line
+            const pastLine = L.polyline(pastTrack, {
+                pane: 'tropicsTrackPane',
+                color: "#94a3b8",
+                weight: 3,
+                dashArray: "4, 4",
+                opacity: 0.9
+            });
+            testHurricaneLayerGroup.addLayer(pastLine);
+
+            // Forecast Track Line
+            const forecastLine = L.polyline(forecastPoints.map(p => p.coords), {
+                pane: 'tropicsTrackPane',
+                color: "#ffffff",
+                weight: 3.5,
+                opacity: 0.95
+            });
+            testHurricaneLayerGroup.addLayer(forecastLine);
+
+            // Plot Past Track Dots
+            pastTrack.slice(0, -1).forEach((coords, i) => {
+                const dot = L.circleMarker(coords, {
+                    pane: 'tropicsTrackPane',
+                    radius: 4.5,
+                    color: "#ffffff",
+                    weight: 1.5,
+                    fillColor: "#64748b",
+                    fillOpacity: 0.95
+                });
+                dot.bindTooltip(`TEST Hurricane ATLAS Past Position (-${(pastTrack.length - 1 - i) * 12}h)`, { direction: 'top' });
+                testHurricaneLayerGroup.addLayer(dot);
+            });
+
+            // Plot Current & Forecast Cyclone Points
+            forecastPoints.forEach(pt => {
+                const catInfo = getCycloneCategoryInfo(pt.windMph, pt.type);
+                const marker = createCyclonePointMarker(pt.coords, catInfo, pt.isCurrent);
+                marker.bindTooltip(
+                    `[TEST] Hurricane ATLAS (${catInfo.label}) • ${pt.time} • ${pt.windMph} mph`,
+                    { direction: 'top' }
+                );
+                marker.bindPopup(
+                    `<div class="alert-popup">` +
+                    `<h3 style="color:#fb7185;">[TEST] Hurricane ATLAS &mdash; ${escapeHtml(catInfo.label)}</h3>` +
+                    `<div class="meta"><strong>${escapeHtml(pt.time)}</strong> &bull; Simulated Florida Test Track</div>` +
+                    `<p>` +
+                    `<strong>Max Sustained Winds:</strong> ${pt.windMph} mph<br>` +
+                    `<strong>Central Pressure:</strong> ${pt.pressureMb} mb<br>` +
+                    `<strong>Movement:</strong> ${escapeHtml(pt.motion)}<br>` +
+                    `<strong>Location:</strong> ${pt.coords[0].toFixed(2)}&deg;N, ${Math.abs(pt.coords[1]).toFixed(2)}&deg;W` +
+                    `</p>` +
+                    `</div>`
+                );
+                testHurricaneLayerGroup.addLayer(marker);
+            });
+        }
+
+        function setTropicsVisible(visible, shouldSave = true) {
+            tropicsVisible = Boolean(visible);
+            const btn = document.getElementById('btn-tropics-toggle');
+            const checkbox = document.getElementById('settings-tropics-checkbox');
+
+            if (checkbox) checkbox.checked = tropicsVisible;
+
+            if (tropicsVisible) {
+                if (!map.hasLayer(nhcLiveLayerGroup)) {
+                    map.addLayer(nhcLiveLayerGroup);
+                }
+                if (btn) {
+                    btn.textContent = "Tropics: ON";
+                    btn.classList.add('tropics-active');
+                }
+                if (!tropicsLoadedOnce) {
+                    fetchNHCTropicalSystems();
+                }
+            } else {
+                map.removeLayer(nhcLiveLayerGroup);
+                if (btn) {
+                    btn.textContent = "Tropics: OFF";
+                    btn.classList.remove('tropics-active');
+                }
+            }
+
+            if (shouldSave) {
+                savePreferences({ tropicsVisible });
+            }
+        }
+
+        function toggleTropics() {
+            setTropicsVisible(!tropicsVisible, true);
+        }
+
+        function setTestHurricaneVisible(visible, shouldSave = true, shouldFly = false) {
+            testHurricaneVisible = Boolean(visible);
+            const btn = document.getElementById('btn-test-hurricane-toggle');
+            const checkbox = document.getElementById('settings-test-hurricane-checkbox');
+
+            if (checkbox) checkbox.checked = testHurricaneVisible;
+
+            if (testHurricaneVisible) {
+                buildTestHurricaneFlorida();
+                if (!map.hasLayer(testHurricaneLayerGroup)) {
+                    map.addLayer(testHurricaneLayerGroup);
+                }
+                if (btn) {
+                    btn.textContent = "Test Storm: ON";
+                    btn.classList.add('test-storm-active');
+                }
+                if (shouldFly) {
+                    map.flyTo([28.6, -80.2], 6, { duration: 1.1 });
+                }
+            } else {
+                testHurricaneLayerGroup.clearLayers();
+                map.removeLayer(testHurricaneLayerGroup);
+                if (btn) {
+                    btn.textContent = "Test Storm: OFF";
+                    btn.classList.remove('test-storm-active');
+                }
+            }
+
+            // Refresh status text
+            const statusBox = document.getElementById('tropics-status-text');
+            if (statusBox && statusBox.textContent) {
+                const baseText = statusBox.textContent.replace(/\s*\|\s*Test Storm: ACTIVE|\s*\(Test Storm ACTIVE\)/g, "");
+                statusBox.textContent = testHurricaneVisible ? `${baseText} | Test Storm: ACTIVE` : baseText;
+            }
+
+            if (shouldSave) {
+                savePreferences({ testHurricaneVisible });
+            }
+        }
+
+        function toggleTestHurricane() {
+            const nextState = !testHurricaneVisible;
+            setTestHurricaneVisible(nextState, true, nextState);
+        }
 
         // ==========================================
         // NWS WARNING POLYGONS WINDOW VISIBILITY
@@ -2702,6 +3291,7 @@
         function refreshAll() {
             fetchRadarData();
             fetchNWSAlerts();
+            if (tropicsVisible) fetchNHCTropicalSystems();
             if (frontsVisible) fetchWeatherFronts();
             if (pressureCentersVisible) fetchPressureCenters();
             if (pinWeatherVisible && viewerMarker) {
@@ -2710,8 +3300,10 @@
             }
         }
 
-        // Restore saved preferences, range rings, fronts, H/L centers & dropped pin, then load radar & alerts
+        // Restore saved preferences, range rings, tropics, fronts, H/L centers & dropped pin, then load radar & alerts
         setRangeRingsVisible(rangeRingsVisible, false);
+        setTropicsVisible(tropicsVisible, false);
+        setTestHurricaneVisible(testHurricaneVisible, false, false);
         setFrontsVisible(frontsVisible, false);
         setPressureCentersVisible(pressureCentersVisible, false);
         setFrontsLegendVisible(frontsLegendVisible, false);
@@ -2723,16 +3315,17 @@
         }
         refreshNWS();
         refreshAll();
-        setInterval(fetchRadarData, 5 * 60 * 1000);          // Refresh radar every 5 mins
-        setInterval(fetchNWSAlerts, 2 * 60 * 1000);          // Refresh NWS alerts every 2 mins
-        setInterval(fetchWeatherFronts, 15 * 60 * 1000);     // Refresh fronts every 15 mins
-        setInterval(fetchPressureCenters, 15 * 60 * 1000);   // Refresh H/L centers every 15 mins
+        setInterval(fetchRadarData, 5 * 60 * 1000);           // Refresh radar every 5 mins
+        setInterval(fetchNWSAlerts, 2 * 60 * 1000);           // Refresh NWS alerts every 2 mins
+        setInterval(fetchNHCTropicalSystems, 15 * 60 * 1000); // Refresh NHC tropical systems every 15 mins
+        setInterval(fetchWeatherFronts, 15 * 60 * 1000);      // Refresh fronts every 15 mins
+        setInterval(fetchPressureCenters, 15 * 60 * 1000);    // Refresh H/L centers every 15 mins
         setInterval(() => {
             if (pinWeatherVisible && viewerMarker) {
                 const pos = viewerMarker.getLatLng();
                 fetchViewerPinWeather(pos.lat, pos.lng);
             }
-        }, 10 * 60 * 1000);                                  // Refresh pin weather every 10 mins
+        }, 10 * 60 * 1000);                                   // Refresh pin weather every 10 mins
     </script>
 </body>
 </html>
