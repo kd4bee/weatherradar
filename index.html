@@ -3,8 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta http-equiv="refresh" content="300">
-    <title>Live Doppler Radar & NWS Alerts</title>
+    <title>Northeast Florida Live Doppler Radar & NWS Alerts</title>
     
     <!-- Leaflet CSS -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -22,37 +21,35 @@
             display: flex;
             flex-direction: column;
             height: 100vh;
-            height: 100dvh;
             overflow: hidden;
         }
         header {
             background-color: #1e1e24;
-            padding: 10px 16px;
+            padding: 12px 20px;
             display: flex;
             flex-wrap: wrap;
             justify-content: space-between;
             align-items: center;
-            gap: 8px;
+            gap: 10px;
             border-bottom: 1px solid #333;
             z-index: 1001;
         }
         .header-title-group {
             display: flex;
-            flex-wrap: wrap;
             align-items: center;
-            gap: 8px;
+            gap: 10px;
         }
         header h1 {
-            font-size: 1.1rem;
+            font-size: 1.15rem;
             font-weight: 600;
-            letter-spacing: 0.4px;
+            letter-spacing: 0.5px;
         }
         .station-pill {
             background: #2b2b36;
             border: 1px solid #444;
             color: #93c5fd;
             font-family: monospace;
-            font-size: 0.78rem;
+            font-size: 0.8rem;
             padding: 2px 8px;
             border-radius: 4px;
         }
@@ -60,18 +57,17 @@
             display: flex;
             flex-wrap: wrap;
             align-items: center;
-            gap: 6px;
+            gap: 8px;
         }
         button {
             background-color: #2b2b36;
             color: #fff;
             border: 1px solid #444;
-            padding: 6px 11px;
+            padding: 6px 12px;
             border-radius: 4px;
             cursor: pointer;
-            font-size: 0.83rem;
+            font-size: 0.85rem;
             transition: background 0.2s, border-color 0.2s;
-            touch-action: manipulation;
         }
         button:hover {
             background-color: #3d3d4d;
@@ -96,8 +92,7 @@
             position: relative;
             flex: 1;
             width: 100%;
-            min-height: 0;
-            overflow: hidden;
+            height: 100%;
         }
         #map {
             width: 100%;
@@ -126,34 +121,20 @@
         .range-ring-label::before {
             display: none;
         }
-        /* Radar dot popup link */
-        .radar-popup-link {
-            display: inline-block;
-            margin-top: 6px;
-            color: #60a5fa;
-            font-weight: 600;
-            text-decoration: underline;
-            cursor: pointer;
-        }
-        .radar-popup-link:hover {
-            color: #93c5fd;
-        }
         /* Settings Drawer / Panel */
         .settings-panel {
             display: none;
             position: absolute;
-            top: 12px;
-            left: 12px;
-            background: rgba(24, 24, 30, 0.96);
+            top: 15px;
+            left: 55px;
+            background: rgba(24, 24, 30, 0.95);
             backdrop-filter: blur(8px);
             border: 1px solid #3a3a46;
             border-radius: 8px;
             padding: 14px 16px;
             z-index: 1002;
-            width: 330px;
-            max-width: calc(100vw - 24px);
-            max-height: calc(100% - 140px);
-            overflow-y: auto;
+            width: 315px;
+            max-width: calc(100vw - 70px);
             box-shadow: 0 6px 18px rgba(0,0,0,0.6);
             font-size: 0.84rem;
         }
@@ -199,78 +180,20 @@
             height: 15px;
             cursor: pointer;
         }
-
-        /* Cross-platform Custom Radar Picker with Red State Headers */
-        .custom-radar-picker {
-            position: relative;
+        select {
             width: 100%;
-        }
-        .radar-picker-trigger {
-            width: 100%;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
             background-color: #16161c;
             color: #f3f4f6;
             border: 1px solid #4b5563;
             border-radius: 5px;
-            padding: 8px 10px;
-            font-size: 0.84rem;
-            text-align: left;
-        }
-        .radar-picker-trigger:hover {
-            background-color: #1d1d26;
-            border-color: #6b7280;
-        }
-        .radar-picker-menu {
-            display: none;
-            margin-top: 6px;
-            background-color: #16161c;
-            border: 1px solid #4b5563;
-            border-radius: 6px;
-            max-height: 220px;
-            overflow-y: auto;
-            -webkit-overflow-scrolling: touch;
-            box-shadow: 0 8px 18px rgba(0, 0, 0, 0.7);
-        }
-        .radar-picker-menu.open {
-            display: block;
-        }
-        .radar-state-header {
-            position: sticky;
-            top: 0;
-            background-color: #1e1e26;
-            color: #ef4444;
-            font-weight: 700;
-            font-size: 0.8rem;
-            padding: 5px 10px;
-            border-top: 1px solid #2c2c38;
-            border-bottom: 1px solid #2c2c38;
-            letter-spacing: 0.3px;
-            z-index: 2;
-        }
-        .radar-state-header:first-child {
-            border-top: none;
-        }
-        .radar-site-option {
-            padding: 7px 10px 7px 16px;
-            font-size: 0.82rem;
-            color: #f3f4f6;
+            padding: 7px 10px;
+            font-size: 0.85rem;
             cursor: pointer;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            touch-action: manipulation;
         }
-        .radar-site-option:hover {
-            background-color: #262632;
+        select:focus {
+            outline: none;
+            border-color: #3b82f6;
         }
-        .radar-site-option.selected {
-            background-color: #1e3a8a;
-            color: #ffffff;
-            font-weight: 600;
-        }
-
         .pin-actions {
             display: flex;
             flex-direction: column;
@@ -332,56 +255,32 @@
         /* Alert status & legend panel */
         .alerts-panel {
             position: absolute;
-            top: 12px;
-            right: 12px;
-            background: rgba(24, 24, 30, 0.94);
+            top: 15px;
+            right: 15px;
+            background: rgba(24, 24, 30, 0.92);
             backdrop-filter: blur(6px);
             border: 1px solid #3a3a46;
             border-radius: 8px;
-            padding: 10px 13px;
+            padding: 10px 14px;
             z-index: 1000;
-            width: 265px;
-            max-width: calc(100vw - 24px);
+            max-width: 270px;
             box-shadow: 0 4px 12px rgba(0,0,0,0.5);
             font-size: 0.82rem;
-        }
-        .alerts-panel.closed {
-            display: none !important;
         }
         .alerts-header {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            gap: 8px;
             font-weight: 600;
             margin-bottom: 6px;
             color: #f3f4f6;
-        }
-        .alerts-header-right {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-        }
-        .close-panel-btn {
-            background: transparent;
-            border: 1px solid #4b5563;
-            color: #d1d5db;
-            padding: 1px 7px;
-            font-size: 0.9rem;
-            line-height: 1.2;
-            border-radius: 4px;
-        }
-        .close-panel-btn:hover {
-            background: #374151;
-            color: #fff;
         }
         .alert-count-badge {
             background: #374151;
             color: #fff;
             padding: 2px 7px;
             border-radius: 10px;
-            font-size: 0.74rem;
-            white-space: nowrap;
+            font-size: 0.75rem;
         }
         .alert-count-badge.has-alerts {
             background: #dc2626;
@@ -415,8 +314,8 @@
             border: 1px solid #444;
         }
         .alert-popup {
-            max-width: 280px;
-            max-height: 240px;
+            max-width: 300px;
+            max-height: 260px;
             overflow-y: auto;
             font-size: 0.85rem;
             line-height: 1.4;
@@ -446,47 +345,43 @@
             justify-content: center;
             align-items: center;
             flex-direction: column;
-            padding: 14px;
-            overflow-y: auto;
+            padding: 20px;
         }
         #nws-container img {
             max-width: 100%;
-            max-height: 78vh;
+            max-height: 85vh;
             border: 1px solid #444;
             border-radius: 4px;
         }
         .controls-overlay {
             position: absolute;
-            bottom: 24px;
+            bottom: 25px;
             left: 50%;
             transform: translateX(-50%);
-            background: rgba(24, 24, 30, 0.94);
+            background: rgba(24, 24, 30, 0.92);
             backdrop-filter: blur(6px);
-            padding: 9px 14px;
+            padding: 10px 18px;
             border-radius: 8px;
             border: 1px solid #333;
             display: flex;
             flex-wrap: wrap;
             justify-content: center;
             align-items: center;
-            gap: 10px 14px;
+            gap: 14px;
             z-index: 1000;
-            width: max-content;
-            max-width: calc(100vw - 16px);
+            max-width: 96vw;
             box-shadow: 0 4px 12px rgba(0,0,0,0.5);
         }
         .control-group {
             display: flex;
-            flex-wrap: wrap;
-            justify-content: center;
             align-items: center;
-            gap: 7px;
+            gap: 10px;
         }
         .slider-group {
             display: flex;
             align-items: center;
             gap: 6px;
-            font-size: 0.78rem;
+            font-size: 0.8rem;
             color: #d1d5db;
             border-left: 1px solid #3a3a46;
             padding-left: 12px;
@@ -496,95 +391,38 @@
             color: #9ca3af;
         }
         .slider-group input[type="range"] {
-            width: 78px;
+            width: 82px;
             accent-color: #3b82f6;
             cursor: pointer;
         }
         .slider-value {
             font-family: monospace;
-            font-size: 0.76rem;
+            font-size: 0.78rem;
             color: #93c5fd;
-            min-width: 40px;
+            min-width: 44px;
             text-align: right;
         }
         #timestamp {
             font-family: monospace;
-            font-size: 0.88rem;
-            min-width: 96px;
+            font-size: 0.92rem;
+            min-width: 115px;
             text-align: center;
             color: #4da6ff;
         }
-
-        /* Mobile / Phone Responsiveness */
-        @media (max-width: 768px) {
-            header {
-                padding: 8px 10px;
-                gap: 6px;
-            }
-            .header-title-group {
-                width: 100%;
-                justify-content: space-between;
-            }
-            header h1 {
-                font-size: 1rem;
-            }
-            .station-pill {
-                font-size: 0.72rem;
-                padding: 2px 6px;
-            }
-            .view-toggle {
-                width: 100%;
-                justify-content: flex-start;
-                gap: 5px;
-            }
-            .view-toggle button {
-                padding: 5px 8px;
-                font-size: 0.75rem;
-                flex: 1 1 auto;
-                text-align: center;
-            }
-            .alerts-panel {
-                top: 8px;
-                right: 8px;
-                left: 8px;
-                width: auto;
-                max-width: none;
-                padding: 8px 11px;
-            }
-            .settings-panel {
-                top: 8px;
-                left: 8px;
-                right: 8px;
-                width: auto;
-                max-width: none;
-                max-height: calc(100% - 155px);
-            }
-            .controls-overlay {
-                bottom: 22px;
-                padding: 7px 10px;
-                gap: 7px;
-            }
-            .controls-overlay button {
-                padding: 5px 8px;
-                font-size: 0.76rem;
-            }
-            #timestamp {
-                font-size: 0.8rem;
-                min-width: 76px;
-            }
-            .slider-group {
-                border-left: none;
-                padding-left: 0;
-                gap: 4px;
-                font-size: 0.74rem;
-            }
-            .slider-group input[type="range"] {
-                width: 64px;
-            }
-            .slider-value {
-                min-width: 34px;
-                font-size: 0.72rem;
-            }
+        .attribution {
+            position: absolute;
+            bottom: 5px;
+            right: 10px;
+            font-size: 0.75rem;
+            color: #aaa;
+            z-index: 1000;
+            background: rgba(0,0,0,0.6);
+            padding: 2px 6px;
+            border-radius: 3px;
+        }
+        .attribution a {
+            color: #4da6ff;
+            text-decoration: none;
         }
     </style>
 </head>
@@ -597,10 +435,10 @@
         </div>
         <div class="view-toggle">
             <button id="btn-settings" onclick="toggleSettingsPanel()">&#9881; Settings</button>
-            <button id="btn-rings-toggle" class="rings-active" onclick="toggleRangeRings()">Rings: ON</button>
-            <button id="btn-alerts-panel-toggle" class="alerts-active" onclick="toggleAlertsPanel()">Alerts Box: ON</button>
-            <button id="btn-interactive" class="active" onclick="switchView('interactive')">Map</button>
-            <button id="btn-nws" onclick="switchView('nws')">NWS Loop</button>
+            <button id="btn-rings-toggle" class="rings-active" onclick="toggleRangeRings()">Range Rings: ON</button>
+            <button id="btn-alerts-toggle" class="alerts-active" onclick="toggleAlertsLayer()">NWS Alerts: ON</button>
+            <button id="btn-interactive" class="active" onclick="switchView('interactive')">Interactive Map</button>
+            <button id="btn-nws" onclick="switchView('nws')">NWS Official Loop</button>
         </div>
     </header>
 
@@ -616,23 +454,18 @@
             </div>
 
             <div class="settings-section">
-                <label for="radar-picker-trigger">Doppler Radar Site (Sorted by State)</label>
-                <div class="custom-radar-picker">
-                    <button type="button" id="radar-picker-trigger" class="radar-picker-trigger" onclick="toggleRadarPickerMenu()" aria-expanded="false">
-                        <span id="radar-picker-selected-text">KJAX — Jacksonville, FL</span>
-                        <span>&#9662;</span>
-                    </button>
-                    <div id="radar-picker-menu" class="radar-picker-menu" role="listbox">
-                        <!-- Populated dynamically by state -->
-                    </div>
-                </div>
+                <label for="radar-site-select">Doppler Radar Site (NEXRAD)</label>
+                <select id="radar-site-select" onchange="changeRadarSite(this.value)">
+                    <option value="KJAX" selected>KJAX — Jacksonville, FL (Northeast FL)</option>
+                    <option value="KVAX">KVAX — Moody AFB / Valdosta, GA (North Border)</option>
+                    <option value="KTLH">KTLH — Tallahassee, FL (Big Bend / Panhandle)</option>
+                    <option value="KMLB">KMLB — Melbourne, FL (Central / East Coast)</option>
+                    <option value="KTBW">KTBW — Tampa Bay / Ruskin, FL (West Central)</option>
+                    <option value="KCLX">KCLX — Charleston, SC (Lowcountry / SE GA)</option>
+                </select>
                 <label class="checkbox-row">
                     <input id="settings-rings-checkbox" type="checkbox" checked onchange="setRangeRingsVisible(this.checked)">
                     <span>Show 50-mile and 100-mile range rings</span>
-                </label>
-                <label class="checkbox-row">
-                    <input id="settings-alerts-panel-checkbox" type="checkbox" checked onchange="setAlertsPanelVisible(this.checked)">
-                    <span>Show NWS Warning Polygons window</span>
                 </label>
             </div>
 
@@ -641,9 +474,8 @@
                 <div class="pin-actions">
                     <button onclick="locateViewerGPS()">&#128205; Use My GPS Location</button>
                     <div class="pin-actions-row">
-                        <button id="btn-drop-pin" onclick="toggleDropPinMode()">Drop Pin</button>
-                        <button onclick="selectNearestRadar()">Nearest Radar</button>
-                        <button onclick="clearViewerPin()">Remove</button>
+                        <button id="btn-drop-pin" onclick="toggleDropPinMode()">Click Map to Drop Pin</button>
+                        <button onclick="clearViewerPin()">Remove Pin</button>
                     </div>
                 </div>
                 <div class="location-readout" id="viewer-location-status">
@@ -655,14 +487,11 @@
         <!-- NWS Alerts Status & Legend -->
         <div class="alerts-panel" id="alerts-panel">
             <div class="alerts-header">
-                <span>NWS Watches &amp; Warnings</span>
-                <div class="alerts-header-right">
-                    <span class="alert-count-badge" id="alert-badge">Loading...</span>
-                    <button class="close-panel-btn" onclick="setAlertsPanelVisible(false)" title="Close NWS Watches &amp; Warnings window" aria-label="Close NWS Watches &amp; Warnings window">&times;</button>
-                </div>
+                <span>NWS Warning Polygons</span>
+                <span class="alert-count-badge" id="alert-badge">Loading...</span>
             </div>
             <div id="alert-status-text" style="color: #9ca3af; font-size: 0.76rem;">
-                Click any colored alert area for details.
+                Click any colored polygon for warning details.
             </div>
             <div class="legend-grid">
                 <div class="legend-item"><span class="swatch" style="background:#ff0000;"></span>Tornado</div>
@@ -676,10 +505,10 @@
         
         <div class="controls-overlay" id="radar-controls">
             <div class="control-group">
-                <button onclick="prevFrame()">&#9664;</button>
+                <button onclick="prevFrame()">&#9664; Prev</button>
                 <button id="play-pause" onclick="togglePlay()">Pause</button>
-                <button onclick="nextFrame()">&#9654;</button>
-                <span id="timestamp">Loading...</span>
+                <button onclick="nextFrame()">Next &#9654;</button>
+                <span id="timestamp">Loading radar...</span>
                 <button onclick="refreshAll()" title="Refresh Radar & Alerts">&#8635;</button>
             </div>
 
@@ -694,6 +523,10 @@
                 <input id="speed-slider" type="range" min="200" max="1500" step="100" value="600" oninput="setPlaybackSpeed(this.value)">
                 <span id="speed-value" class="slider-value">0.6s</span>
             </div>
+        </div>
+
+        <div class="attribution" id="rv-attr">
+            Radar: <a href="https://www.rainviewer.com/" target="_blank">RainViewer</a> &bull; Alerts: <a href="https://www.weather.gov/" target="_blank">NWS</a>
         </div>
 
         <!-- Static NWS GIF Fallback/Alternative -->
@@ -711,299 +544,24 @@
     
     <script>
         // ==========================================
-        // NATIONWIDE NEXRAD RADAR SITES BY STATE
+        // RADAR SITES & LOCAL STORAGE CONFIGURATION
         // ==========================================
         const STORAGE_KEY = "ne_fl_radar_prefs_v1";
         const MILES_TO_METERS = 1609.344;
 
-        // Format: [ICAO, City/Name, StateCode, StateName, Lat, Lng]
-        const RAW_NEXRAD_SITES = [
-            // Alabama
-            ["KBMX", "Birmingham", "AL", "Alabama", 33.1722, -86.7698],
-            ["KEOX", "Fort Rucker", "AL", "Alabama", 31.4606, -85.4594],
-            ["KHTX", "Huntsville", "AL", "Alabama", 34.9306, -86.0836],
-            ["KMXX", "Maxwell AFB / Montgomery", "AL", "Alabama", 32.5367, -85.7897],
-            ["KMOB", "Mobile", "AL", "Alabama", 30.6794, -88.2397],
-            // Alaska
-            ["PAHG", "Anchorage / Kenai", "AK", "Alaska", 60.7259, -151.3514],
-            ["PABC", "Bethel", "AK", "Alaska", 60.7919, -161.8764],
-            ["PAPD", "Fairbanks / Pedro Dome", "AK", "Alaska", 65.0351, -147.5014],
-            ["PAKC", "King Salmon", "AK", "Alaska", 58.6794, -156.6294],
-            ["PAIH", "Middleton Island", "AK", "Alaska", 59.4619, -146.3011],
-            ["PAEC", "Nome", "AK", "Alaska", 64.5114, -165.2950],
-            ["PACG", "Sitka / Biorka Island", "AK", "Alaska", 56.8528, -135.5292],
-            // Arizona
-            ["KFSX", "Flagstaff", "AZ", "Arizona", 34.5744, -111.1983],
-            ["KIWA", "Phoenix", "AZ", "Arizona", 33.2892, -111.6699],
-            ["KEMX", "Tucson", "AZ", "Arizona", 31.8936, -110.6303],
-            ["KYUX", "Yuma", "AZ", "Arizona", 32.4953, -114.6567],
-            // Arkansas
-            ["KSRX", "Fort Smith", "AR", "Arkansas", 35.2906, -94.3617],
-            ["KLZK", "Little Rock", "AR", "Arkansas", 34.8364, -92.2622],
-            // California
-            ["KBBX", "Beale AFB / Marysville", "CA", "California", 39.4961, -121.6317],
-            ["KEYX", "Edwards AFB", "CA", "California", 35.0978, -117.5608],
-            ["KBHX", "Eureka", "CA", "California", 40.4986, -124.2919],
-            ["KVTX", "Los Angeles", "CA", "California", 34.4117, -119.1794],
-            ["KDAX", "Sacramento", "CA", "California", 38.5011, -121.6778],
-            ["KNKX", "San Diego", "CA", "California", 32.9189, -117.0419],
-            ["KMUX", "San Francisco Bay Area", "CA", "California", 37.1553, -121.8983],
-            ["KHNX", "San Joaquin Valley / Hanford", "CA", "California", 36.3142, -119.6321],
-            ["KSOX", "Santa Ana Mountains", "CA", "California", 33.8178, -117.6361],
-            ["KVBX", "Vandenberg AFB", "CA", "California", 34.8381, -120.3975],
-            // Colorado
-            ["KFTG", "Denver / Front Range", "CO", "Colorado", 39.7867, -104.5458],
-            ["KGJX", "Grand Junction", "CO", "Colorado", 39.0622, -108.2138],
-            ["KPUX", "Pueblo", "CO", "Colorado", 38.4594, -104.1814],
-            // Delaware
-            ["KDOX", "Dover AFB", "DE", "Delaware", 38.8256, -75.4400],
-            // Florida
-            ["KEVX", "Eglin AFB", "FL", "Florida", 30.5644, -85.9214],
-            ["KJAX", "Jacksonville", "FL", "Florida", 30.4847, -81.7019],
-            ["KBYX", "Key West", "FL", "Florida", 24.5975, -81.7031],
-            ["KMLB", "Melbourne", "FL", "Florida", 28.1133, -80.6542],
-            ["KAMX", "Miami", "FL", "Florida", 25.6111, -80.4128],
-            ["KTLH", "Tallahassee", "FL", "Florida", 30.3975, -84.3289],
-            ["KTBW", "Tampa Bay / Ruskin", "FL", "Florida", 27.7056, -82.4017],
-            // Georgia
-            ["KFFC", "Atlanta / Peachtree City", "GA", "Georgia", 33.3636, -84.5658],
-            ["KVAX", "Moody AFB / Valdosta", "GA", "Georgia", 30.8903, -83.0017],
-            ["KJGX", "Robins AFB / Macon", "GA", "Georgia", 32.6753, -83.3511],
-            // Guam
-            ["PGUA", "Andersen AFB / Agana", "GU", "Guam", 13.4544, 144.8083],
-            // Hawaii
-            ["PHKM", "Kamuela / Kohala", "HI", "Hawaii", 20.1256, -155.7781],
-            ["PHMO", "Molokai", "HI", "Hawaii", 21.1328, -157.1800],
-            ["PHKI", "South Kauai", "HI", "Hawaii", 21.8942, -159.5522],
-            ["PHWA", "South Shore / Naalehu", "HI", "Hawaii", 19.0950, -155.5689],
-            // Idaho
-            ["KCBX", "Boise", "ID", "Idaho", 43.4902, -116.2360],
-            ["KSFX", "Pocatello / Idaho Falls", "ID", "Idaho", 43.1058, -112.6861],
-            // Illinois
-            ["KLOT", "Chicago / Romeoville", "IL", "Illinois", 41.6044, -88.0847],
-            ["KILX", "Lincoln / Central IL", "IL", "Illinois", 40.1506, -89.3369],
-            // Indiana
-            ["KVWX", "Evansville", "IN", "Indiana", 38.2603, -87.7247],
-            ["KIWX", "Fort Wayne / North Webster", "IN", "Indiana", 41.3586, -85.7000],
-            ["KIND", "Indianapolis", "IN", "Indiana", 39.7075, -86.2803],
-            // Iowa
-            ["KDVN", "Davenport / Quad Cities", "IA", "Iowa", 41.6117, -90.5808],
-            ["KDMX", "Des Moines", "IA", "Iowa", 41.7311, -93.7228],
-            // Kansas
-            ["KDDC", "Dodge City", "KS", "Kansas", 37.7608, -99.9689],
-            ["KGLD", "Goodland", "KS", "Kansas", 39.3669, -101.7003],
-            ["KTWX", "Topeka", "KS", "Kansas", 38.9969, -96.2325],
-            ["KICT", "Wichita", "KS", "Kansas", 37.6544, -97.4431],
-            // Kentucky
-            ["KHPX", "Fort Campbell", "KY", "Kentucky", 36.7367, -87.2850],
-            ["KJKL", "Jackson", "KY", "Kentucky", 37.5908, -83.3131],
-            ["KLVX", "Louisville", "KY", "Kentucky", 37.9753, -85.9439],
-            ["KPAH", "Paducah", "KY", "Kentucky", 37.0683, -88.7719],
-            // Louisiana
-            ["KPOE", "Fort Polk", "LA", "Louisiana", 31.1556, -92.9758],
-            ["KHDC", "Hammond / Baton Rouge", "LA", "Louisiana", 30.5194, -90.4072],
-            ["KLCH", "Lake Charles", "LA", "Louisiana", 30.1253, -93.2158],
-            ["KLIX", "New Orleans / Slidell", "LA", "Louisiana", 30.3367, -89.8256],
-            ["KSHV", "Shreveport", "LA", "Louisiana", 32.4508, -93.8414],
-            // Maine
-            ["KCBW", "Houlton / Caribou", "ME", "Maine", 46.0393, -67.8064],
-            ["KGYX", "Portland / Gray", "ME", "Maine", 43.8914, -70.2564],
-            // Massachusetts
-            ["KBOX", "Boston / Taunton", "MA", "Massachusetts", 41.9558, -71.1369],
-            // Michigan
-            ["KDTX", "Detroit / White Lake", "MI", "Michigan", 42.6997, -83.4717],
-            ["KAPX", "Gaylord", "MI", "Michigan", 44.9072, -84.7197],
-            ["KGRR", "Grand Rapids", "MI", "Michigan", 42.8939, -85.5447],
-            ["KMQT", "Marquette", "MI", "Michigan", 46.5311, -87.5483],
-            // Minnesota
-            ["KDLH", "Duluth", "MN", "Minnesota", 46.8369, -92.2097],
-            ["KMPX", "Minneapolis / Twin Cities", "MN", "Minnesota", 44.8489, -93.5653],
-            // Mississippi
-            ["KGWX", "Columbus AFB", "MS", "Mississippi", 33.8967, -88.3289],
-            ["KDGX", "Jackson / Brandon", "MS", "Mississippi", 32.2797, -89.9844],
-            // Missouri
-            ["KEAX", "Kansas City / Pleasant Hill", "MO", "Missouri", 38.8103, -94.2644],
-            ["KSGF", "Springfield", "MO", "Missouri", 37.2353, -93.4006],
-            ["KLSX", "St. Louis", "MO", "Missouri", 38.6989, -90.6828],
-            // Montana
-            ["KBLX", "Billings", "MT", "Montana", 45.8539, -108.6067],
-            ["KGGW", "Glasgow", "MT", "Montana", 48.2064, -106.6247],
-            ["KTFX", "Great Falls", "MT", "Montana", 47.4597, -111.3853],
-            ["KMSX", "Missoula", "MT", "Montana", 47.0410, -113.9862],
-            // Nebraska
-            ["KUEX", "Hastings / Grand Island", "NE", "Nebraska", 40.3208, -98.4419],
-            ["KLNX", "North Platte", "NE", "Nebraska", 41.9578, -100.5761],
-            ["KOAX", "Omaha / Valley", "NE", "Nebraska", 41.3203, -96.3667],
-            // Nevada
-            ["KLRX", "Elko", "NV", "Nevada", 40.7397, -116.8028],
-            ["KESX", "Las Vegas", "NV", "Nevada", 35.7011, -114.8919],
-            ["KRGX", "Reno", "NV", "Nevada", 39.7542, -119.4622],
-            // New Jersey
-            ["KDIX", "Philadelphia / Fort Dix", "NJ", "New Jersey", 39.9469, -74.4108],
-            // New Mexico
-            ["KABX", "Albuquerque", "NM", "New Mexico", 35.1497, -106.8239],
-            ["KFDX", "Cannon AFB / Clovis", "NM", "New Mexico", 34.6353, -103.6297],
-            ["KEPZ", "El Paso / Santa Teresa", "NM", "New Mexico", 31.8731, -106.6981],
-            ["KHDX", "Holloman AFB / Alamogordo", "NM", "New Mexico", 33.0769, -106.1222],
-            // New York
-            ["KENX", "Albany", "NY", "New York", 42.5864, -74.0639],
-            ["KBGM", "Binghamton", "NY", "New York", 42.1997, -75.9847],
-            ["KBUF", "Buffalo", "NY", "New York", 42.9489, -78.7369],
-            ["KTYX", "Fort Drum / Montague", "NY", "New York", 43.7558, -75.6800],
-            ["KOKX", "New York City / Upton", "NY", "New York", 40.8656, -72.8639],
-            // North Carolina
-            ["KMHX", "Morehead City", "NC", "North Carolina", 34.7758, -76.8761],
-            ["KRAX", "Raleigh / Durham", "NC", "North Carolina", 35.6653, -78.4897],
-            ["KLTX", "Wilmington", "NC", "North Carolina", 33.9892, -78.4291],
-            // North Dakota
-            ["KBIS", "Bismarck", "ND", "North Dakota", 46.7708, -100.7606],
-            ["KMVX", "Grand Forks / Mayville", "ND", "North Dakota", 47.5278, -97.3256],
-            ["KMBX", "Minot AFB", "ND", "North Dakota", 48.3925, -100.8644],
-            // Ohio
-            ["KILN", "Cincinnati / Wilmington", "OH", "Ohio", 39.4203, -83.8217],
-            ["KCLE", "Cleveland", "OH", "Ohio", 41.4131, -81.8597],
-            // Oklahoma
-            ["KFDR", "Altus AFB / Frederick", "OK", "Oklahoma", 34.3622, -98.9767],
-            ["KTLX", "Oklahoma City / Norman", "OK", "Oklahoma", 35.3331, -97.2778],
-            ["KINX", "Tulsa", "OK", "Oklahoma", 36.1750, -95.5644],
-            ["KVNX", "Vance AFB / Enid", "OK", "Oklahoma", 36.7408, -98.1278],
-            // Oregon
-            ["KMAX", "Medford", "OR", "Oregon", 42.0811, -122.7172],
-            ["KPDT", "Pendleton", "OR", "Oregon", 45.6906, -118.8528],
-            ["KRTX", "Portland", "OR", "Oregon", 45.7150, -122.9653],
-            // Pennsylvania
-            ["KPBZ", "Pittsburgh", "PA", "Pennsylvania", 40.5317, -80.2181],
-            ["KCCX", "State College", "PA", "Pennsylvania", 40.9231, -78.0039],
-            // Puerto Rico
-            ["TJUA", "San Juan / Cayey", "PR", "Puerto Rico", 18.1156, -66.0781],
-            // South Carolina
-            ["KCLX", "Charleston", "SC", "South Carolina", 32.6556, -81.0422],
-            ["KCAE", "Columbia", "SC", "South Carolina", 33.9486, -81.1186],
-            ["KGSP", "Greenville / Spartanburg", "SC", "South Carolina", 34.8833, -82.2200],
-            // South Dakota
-            ["KABR", "Aberdeen", "SD", "South Dakota", 45.4558, -98.4131],
-            ["KUDX", "Rapid City", "SD", "South Dakota", 44.1250, -102.8297],
-            ["KFSD", "Sioux Falls", "SD", "South Dakota", 43.5878, -96.7294],
-            // Tennessee
-            ["KMRX", "Knoxville / Morristown", "TN", "Tennessee", 36.1686, -83.4019],
-            ["KNQA", "Memphis", "TN", "Tennessee", 35.3447, -89.8733],
-            ["KOHX", "Nashville", "TN", "Tennessee", 36.2472, -86.5625],
-            // Texas
-            ["KAMA", "Amarillo", "TX", "Texas", 35.2333, -101.7092],
-            ["KEWX", "Austin / San Antonio", "TX", "Texas", 29.7039, -98.0286],
-            ["KBRO", "Brownsville", "TX", "Texas", 25.9161, -97.4189],
-            ["KCRP", "Corpus Christi", "TX", "Texas", 27.7842, -97.5111],
-            ["KFWS", "Dallas / Fort Worth", "TX", "Texas", 32.5731, -97.3031],
-            ["KDYX", "Dyess AFB / Abilene", "TX", "Texas", 32.5383, -99.2542],
-            ["KGRK", "Fort Hood / Killeen", "TX", "Texas", 30.7217, -97.3831],
-            ["KHGX", "Houston / Galveston", "TX", "Texas", 29.4719, -95.0787],
-            ["KDFX", "Laughlin AFB / Del Rio", "TX", "Texas", 29.2731, -100.2803],
-            ["KLBB", "Lubbock", "TX", "Texas", 33.6542, -101.8142],
-            ["KMAF", "Midland / Odessa", "TX", "Texas", 31.9433, -102.1892],
-            ["KSJT", "San Angelo", "TX", "Texas", 31.3714, -100.4925],
-            // Utah
-            ["KICX", "Cedar City", "UT", "Utah", 37.5908, -112.8622],
-            ["KMTX", "Salt Lake City", "UT", "Utah", 41.2628, -112.4478],
-            // Virginia
-            ["KAKQ", "Norfolk / Wakefield", "VA", "Virginia", 36.9839, -77.0075],
-            ["KFCX", "Roanoke / Blacksburg", "VA", "Virginia", 37.0244, -80.2740],
-            ["KLWX", "Sterling / Washington DC", "VA", "Virginia", 38.9753, -77.4778],
-            // Washington
-            ["KATX", "Seattle / Tacoma", "WA", "Washington", 48.1947, -122.4958],
-            ["KOTX", "Spokane", "WA", "Washington", 47.6803, -117.6267],
-            // West Virginia
-            ["KRLX", "Charleston", "WV", "West Virginia", 38.3111, -81.7231],
-            // Wisconsin
-            ["KGRB", "Green Bay", "WI", "Wisconsin", 44.4986, -88.1111],
-            ["KARX", "La Crosse", "WI", "Wisconsin", 43.8228, -91.1911],
-            ["KMKX", "Milwaukee / Sullivan", "WI", "Wisconsin", 42.9678, -88.5506],
-            // Wyoming
-            ["KCYS", "Cheyenne", "WY", "Wyoming", 41.1519, -104.8061],
-            ["KRIW", "Riverton", "WY", "Wyoming", 43.0661, -108.4772]
-        ];
-
-        const RADAR_SITES = {};
-        RAW_NEXRAD_SITES.forEach(([id, city, stateCode, stateName, lat, lng]) => {
-            RADAR_SITES[id] = {
-                id,
-                city,
-                stateCode,
-                stateName,
-                name: `${city}, ${stateCode}`,
-                coords: [lat, lng],
-                viewCoords: id === "KJAX" ? [30.15, -81.65] : [lat, lng],
-                zoom: 8
-            };
-        });
-
-        function populateRadarPicker() {
-            const menu = document.getElementById('radar-picker-menu');
-            menu.innerHTML = "";
-
-            const byState = {};
-            RAW_NEXRAD_SITES.forEach(([id, city, stateCode, stateName]) => {
-                if (!byState[stateName]) byState[stateName] = [];
-                byState[stateName].push({ id, city, stateCode });
-            });
-
-            Object.keys(byState).sort().forEach(stateName => {
-                const stateHeader = document.createElement('div');
-                stateHeader.className = 'radar-state-header';
-                stateHeader.textContent = stateName;
-                menu.appendChild(stateHeader);
-
-                byState[stateName]
-                    .sort((a, b) => a.city.localeCompare(b.city))
-                    .forEach(site => {
-                        const item = document.createElement('div');
-                        item.className = 'radar-site-option';
-                        item.dataset.stationId = site.id;
-                        item.setAttribute('role', 'option');
-                        item.innerHTML = `<span>${site.id} &mdash; ${site.city}, ${site.stateCode}</span>`;
-                        item.addEventListener('click', function () {
-                            changeRadarSite(site.id, true);
-                            closeRadarPickerMenu();
-                        });
-                        menu.appendChild(item);
-                    });
-            });
-        }
-
-        function syncRadarPickerSelection(stationCode) {
-            const site = RADAR_SITES[stationCode];
-            if (!site) return;
-
-            document.getElementById('radar-picker-selected-text').textContent =
-                `${site.id} — ${site.name}`;
-
-            document.querySelectorAll('.radar-site-option').forEach(el => {
-                const isSelected = el.dataset.stationId === stationCode;
-                el.classList.toggle('selected', isSelected);
-                el.setAttribute('aria-selected', isSelected ? 'true' : 'false');
-            });
-        }
-
-        function toggleRadarPickerMenu() {
-            const menu = document.getElementById('radar-picker-menu');
-            const trigger = document.getElementById('radar-picker-trigger');
-            const isOpen = menu.classList.toggle('open');
-            trigger.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
-        }
-
-        function closeRadarPickerMenu() {
-            const menu = document.getElementById('radar-picker-menu');
-            const trigger = document.getElementById('radar-picker-trigger');
-            menu.classList.remove('open');
-            trigger.setAttribute('aria-expanded', 'false');
-        }
-
-        populateRadarPicker();
+        const RADAR_SITES = {
+            KJAX: { name: "Jacksonville, FL", coords: [30.4847, -81.7019], viewCoords: [30.15, -81.65], zoom: 8 },
+            KVAX: { name: "Moody AFB / Valdosta, GA", coords: [30.8903, -83.0017], viewCoords: [30.89, -83.00], zoom: 8 },
+            KTLH: { name: "Tallahassee, FL", coords: [30.3975, -84.3289], viewCoords: [30.40, -84.33], zoom: 8 },
+            KMLB: { name: "Melbourne, FL", coords: [28.1133, -80.6542], viewCoords: [28.35, -80.95], zoom: 8 },
+            KTBW: { name: "Tampa Bay, FL", coords: [27.7056, -82.4017], viewCoords: [27.95, -82.45], zoom: 8 },
+            KCLX: { name: "Charleston, SC", coords: [32.6556, -81.0422], viewCoords: [32.66, -81.04], zoom: 8 }
+        };
 
         function loadSavedPreferences() {
             const defaults = {
                 station: "KJAX",
                 rangeRingsVisible: true,
-                alertsPanelVisible: true,
                 pin: null
             };
             try {
@@ -1012,7 +570,6 @@
                 const parsed = JSON.parse(raw);
                 const validStation = RADAR_SITES[parsed.station] ? parsed.station : defaults.station;
                 const validRings = typeof parsed.rangeRingsVisible === "boolean" ? parsed.rangeRingsVisible : defaults.rangeRingsVisible;
-                const validAlertsPanel = typeof parsed.alertsPanelVisible === "boolean" ? parsed.alertsPanelVisible : defaults.alertsPanelVisible;
                 const validPin = (
                     parsed.pin &&
                     typeof parsed.pin.lat === "number" &&
@@ -1028,7 +585,6 @@
                 return {
                     station: validStation,
                     rangeRingsVisible: validRings,
-                    alertsPanelVisible: validAlertsPanel,
                     pin: validPin
                 };
             } catch (err) {
@@ -1043,7 +599,6 @@
                 const next = {
                     station: partialUpdate.station !== undefined ? partialUpdate.station : currentStation,
                     rangeRingsVisible: partialUpdate.rangeRingsVisible !== undefined ? partialUpdate.rangeRingsVisible : rangeRingsVisible,
-                    alertsPanelVisible: partialUpdate.alertsPanelVisible !== undefined ? partialUpdate.alertsPanelVisible : alertsPanelVisible,
                     pin: partialUpdate.pin !== undefined ? partialUpdate.pin : (viewerMarker ? {
                         lat: viewerMarker.getLatLng().lat,
                         lng: viewerMarker.getLatLng().lng,
@@ -1059,22 +614,19 @@
         const initialPrefs = loadSavedPreferences();
         let currentStation = initialPrefs.station;
         let savedPinLabel = initialPrefs.pin ? initialPrefs.pin.label : "Viewer Location";
-        let alertsPanelVisible = initialPrefs.alertsPanelVisible;
-        let currentViewMode = "interactive";
 
         // Initialize map centered on saved radar site (or default KJAX)
         const initialSite = RADAR_SITES[currentStation];
-        const map = L.map('map', { zoomControl: false, attributionControl: false }).setView(initialSite.viewCoords, initialSite.zoom);
-        L.control.zoom({ position: 'bottomleft' }).addTo(map);
+        const map = L.map('map').setView(initialSite.viewCoords, initialSite.zoom);
 
-        // Sync picker & header pill with initial station
-        syncRadarPickerSelection(currentStation);
+        // Sync dropdown & header pill with initial station
+        document.getElementById('radar-site-select').value = currentStation;
         document.getElementById('active-station-pill').innerHTML = `${currentStation} &bull; ${initialSite.name}`;
         document.getElementById('nws-station-label').textContent = `Station ${currentStation}`;
 
         // Standard OpenStreetMap base layer with dark-mode CSS class
         L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            attribution: '',
+            attribution: '&copy; OpenStreetMap contributors',
             maxZoom: 18,
             className: 'dark-osm-tiles'
         }).addTo(map);
@@ -1086,78 +638,31 @@
         map.createPane('alertsPane');
         map.getPane('alertsPane').style.zIndex = 450;
 
-        function selectRadarFromMap(stationCode) {
-            map.closePopup();
-            changeRadarSite(stationCode, true);
-        }
-
-        // Clickable markers for all NEXRAD radar towers + key NE FL reference cities
-        Object.values(RADAR_SITES).forEach(site => {
-            const marker = L.circleMarker(site.coords, {
-                radius: 4.5,
-                fillColor: "#93c5fd",
-                color: "#000",
-                weight: 1,
-                opacity: 0.85,
-                fillOpacity: 0.85
-            }).addTo(map);
-
-            marker.bindTooltip(`${site.id} (${site.name})`, { permanent: false, direction: 'top' });
-            marker.bindPopup(
-                `<strong>${site.id}</strong> &mdash; ${site.name}<br>` +
-                `<a href="#" class="radar-popup-link" onclick="selectRadarFromMap('${site.id}'); return false;">Select as Active Radar Site</a>`
-            );
-        });
-
-        const localCities = [
-            { name: "St. Augustine, FL", coords: [29.9012, -81.3124] },
-            { name: "Gainesville, FL", coords: [29.6516, -82.3248] },
-            { name: "Palatka, FL", coords: [29.6486, -81.6376] },
-            { name: "Fernandina Beach, FL", coords: [30.6697, -81.4626] },
-            { name: "Lake City, FL", coords: [30.1897, -82.6393] }
+        // Reference markers for key regional locations & radar towers
+        const cities = [
+            { name: "Jacksonville (KJAX)", coords: [30.4847, -81.7019] },
+            { name: "St. Augustine", coords: [29.9012, -81.3124] },
+            { name: "Gainesville", coords: [29.6516, -82.3248] },
+            { name: "Palatka", coords: [29.6486, -81.6376] },
+            { name: "Fernandina Beach", coords: [30.6697, -81.4626] },
+            { name: "Lake City", coords: [30.1897, -82.6393] },
+            { name: "Valdosta (KVAX)", coords: [30.8903, -83.0017] },
+            { name: "Tallahassee (KTLH)", coords: [30.3975, -84.3289] },
+            { name: "Melbourne (KMLB)", coords: [28.1133, -80.6542] },
+            { name: "Tampa Bay (KTBW)", coords: [27.7056, -82.4017] },
+            { name: "Charleston (KCLX)", coords: [32.6556, -81.0422] }
         ];
 
-        localCities.forEach(city => {
+        cities.forEach(city => {
             L.circleMarker(city.coords, {
-                radius: 3,
+                radius: 4,
                 fillColor: "#ffffff",
                 color: "#000",
                 weight: 1,
-                opacity: 0.7,
-                fillOpacity: 0.7
+                opacity: 0.8,
+                fillOpacity: 0.8
             }).bindTooltip(city.name, { permanent: false, direction: 'top' }).addTo(map);
         });
-
-        // ==========================================
-        // NWS WARNING POLYGONS WINDOW VISIBILITY
-        // ==========================================
-        function setAlertsPanelVisible(visible, shouldSave = true) {
-            alertsPanelVisible = Boolean(visible);
-            const panel = document.getElementById('alerts-panel');
-            const toggleBtn = document.getElementById('btn-alerts-panel-toggle');
-            const checkbox = document.getElementById('settings-alerts-panel-checkbox');
-
-            if (checkbox) checkbox.checked = alertsPanelVisible;
-
-            if (alertsPanelVisible && currentViewMode === "interactive") {
-                panel.classList.remove('closed');
-            } else {
-                panel.classList.add('closed');
-            }
-
-            if (toggleBtn) {
-                toggleBtn.textContent = alertsPanelVisible ? "Alerts Box: ON" : "Alerts Box: OFF";
-                toggleBtn.classList.toggle('alerts-active', alertsPanelVisible);
-            }
-
-            if (shouldSave) {
-                savePreferences({ alertsPanelVisible });
-            }
-        }
-
-        function toggleAlertsPanel() {
-            setAlertsPanelVisible(!alertsPanelVisible, true);
-        }
 
         // ==========================================
         // 50-MILE & 100-MILE NEXRAD RANGE RINGS
@@ -1238,11 +743,11 @@
                 if (!map.hasLayer(rangeRingsGroup)) {
                     map.addLayer(rangeRingsGroup);
                 }
-                btn.textContent = "Rings: ON";
+                btn.textContent = "Range Rings: ON";
                 btn.classList.add('rings-active');
             } else {
                 map.removeLayer(rangeRingsGroup);
-                btn.textContent = "Rings: OFF";
+                btn.textContent = "Range Rings: OFF";
                 btn.classList.remove('rings-active');
             }
 
@@ -1263,9 +768,6 @@
             const btn = document.getElementById('btn-settings');
             const isOpen = panel.classList.toggle('open');
             btn.classList.toggle('active', isOpen);
-            if (!isOpen) {
-                closeRadarPickerMenu();
-            }
         }
 
         function changeRadarSite(stationCode, shouldFly = true) {
@@ -1273,7 +775,7 @@
             if (!site) return;
 
             currentStation = stationCode;
-            syncRadarPickerSelection(stationCode);
+            document.getElementById('radar-site-select').value = stationCode;
             document.getElementById('active-station-pill').innerHTML = `${stationCode} &bull; ${site.name}`;
             document.getElementById('nws-station-label').textContent = `Station ${stationCode}`;
 
@@ -1336,34 +838,6 @@
             }
         }
 
-        function selectNearestRadar() {
-            const statusEl = document.getElementById('viewer-location-status');
-            if (!viewerMarker) {
-                statusEl.textContent = "Place a viewer pin first to find nearest radar.";
-                return;
-            }
-
-            const pinLatLng = viewerMarker.getLatLng();
-            let nearestSite = null;
-            let shortestMeters = Infinity;
-
-            Object.values(RADAR_SITES).forEach(site => {
-                const distMeters = map.distance(pinLatLng, site.coords);
-                if (distMeters < shortestMeters) {
-                    shortestMeters = distMeters;
-                    nearestSite = site;
-                }
-            });
-
-            if (nearestSite) {
-                changeRadarSite(nearestSite.id, true);
-                const nearestMiles = (shortestMeters / MILES_TO_METERS).toFixed(1);
-                statusEl.innerHTML =
-                    `Pin: ${pinLatLng.lat.toFixed(4)}, ${pinLatLng.lng.toFixed(4)}<br>` +
-                    `Nearest: <strong>${nearestSite.id}</strong> (${nearestMiles} mi)`;
-            }
-        }
-
         function placeViewerPin(lat, lng, labelText, openPopupOnPlace = true, shouldSave = true) {
             if (viewerMarker) {
                 map.removeLayer(viewerMarker);
@@ -1406,14 +880,11 @@
 
             if (isDropPinMode) {
                 btn.classList.add('pin-mode-active');
-                btn.textContent = "Tap Map...";
+                btn.textContent = "Click Anywhere on Map...";
                 mapEl.classList.add('crosshair-cursor');
-                if (window.innerWidth <= 768) {
-                    toggleSettingsPanel();
-                }
             } else {
                 btn.classList.remove('pin-mode-active');
-                btn.textContent = "Drop Pin";
+                btn.textContent = "Click Map to Drop Pin";
                 mapEl.classList.remove('crosshair-cursor');
             }
         }
@@ -1440,7 +911,7 @@
                     map.flyTo([lat, lng], 10, { duration: 1.0 });
                 },
                 (err) => {
-                    statusEl.textContent = "Location denied/unavailable. Use 'Drop Pin'.";
+                    statusEl.textContent = "Location denied/unavailable. Use 'Click Map to Drop Pin'.";
                     console.warn("Geolocation error:", err);
                 },
                 { enableHighAccuracy: true, timeout: 8000 }
@@ -1461,10 +932,10 @@
         }
 
         // ==========================================
-        // NWS SEVERE WEATHER ALERTS, POLYGONS & ZONES
+        // NWS SEVERE WEATHER ALERTS & POLYGONS
         // ==========================================
         let alertsLayerGroup = L.layerGroup().addTo(map);
-        const zoneGeometryCache = new Map();
+        let alertsVisible = true;
 
         function getAlertColor(eventName) {
             const event = (eventName || "").toLowerCase();
@@ -1485,156 +956,38 @@
                 .replace(/"/g, "&quot;");
         }
 
-        function parseZoneUrl(zoneUrl) {
-            if (typeof zoneUrl !== "string") return null;
-            const match = zoneUrl.match(/\/zones\/([A-Za-z0-9_-]+)\/([A-Za-z0-9_-]+)/);
-            if (!match) return null;
-            return { type: match[1], id: match[2] };
-        }
-
-        async function getZoneGeometry(zoneUrl) {
-            if (zoneGeometryCache.has(zoneUrl)) {
-                return zoneGeometryCache.get(zoneUrl);
-            }
-            const parsed = parseZoneUrl(zoneUrl);
-            if (!parsed) {
-                zoneGeometryCache.set(zoneUrl, null);
-                return null;
-            }
-            try {
-                const res = await fetch(`https://api.weather.gov/zones/${parsed.type}/${parsed.id}`, {
-                    headers: { 'Accept': 'application/geo+json' }
-                });
-                if (!res.ok) {
-                    zoneGeometryCache.set(zoneUrl, null);
-                    return null;
-                }
-                const data = await res.json();
-                const geom = data && data.geometry && (data.geometry.type === "Polygon" || data.geometry.type === "MultiPolygon")
-                    ? data.geometry
-                    : null;
-                zoneGeometryCache.set(zoneUrl, geom);
-                return geom;
-            } catch (e) {
-                zoneGeometryCache.set(zoneUrl, null);
-                return null;
-            }
-        }
-
-        async function runWithConcurrency(items, limit, workerFn) {
-            const results = [];
-            let index = 0;
-            async function next() {
-                while (index < items.length) {
-                    const current = items[index++];
-                    results.push(await workerFn(current));
-                }
-            }
-            const runners = Array.from({ length: Math.min(limit, items.length) }, () => next());
-            await Promise.all(runners);
-            return results;
-        }
-
-        function bindAlertPopup(feature, layer, resetStyleFn) {
-            const props = feature.properties || {};
-            const eventTitle = escapeHtml(props.event || "Weather Alert");
-            const headline = escapeHtml(props.headline || "");
-            const areaDesc = escapeHtml(props.areaDesc || "");
-            const description = escapeHtml(props.description || "No additional details.");
-            const expires = props.expires
-                ? new Date(props.expires).toLocaleTimeString('en-US', {
-                    hour: '2-digit',
-                    minute: '2-digit',
-                    timeZoneName: 'short'
-                })
-                : "Unknown";
-
-            const popupHtml = `
-                <div class="alert-popup">
-                    <h3>${eventTitle}</h3>
-                    <div class="meta">
-                        <strong>Expires:</strong> ${expires}<br>
-                        <strong>Areas:</strong> ${areaDesc}
-                    </div>
-                    ${headline ? `<p style="font-weight:600; margin-bottom:6px;">${headline}</p>` : ''}
-                    <p>${description}</p>
-                </div>
-            `;
-
-            layer.bindPopup(popupHtml);
-            layer.bindTooltip(eventTitle, { sticky: true });
-
-            layer.on({
-                mouseover: function (e) {
-                    e.target.setStyle({ weight: 3.5, fillOpacity: 0.35 });
-                },
-                mouseout: function (e) {
-                    if (resetStyleFn) resetStyleFn(e.target);
-                }
-            });
-        }
-
         async function fetchNWSAlerts() {
             const badge = document.getElementById('alert-badge');
             const statusText = document.getElementById('alert-status-text');
 
             try {
-                const response = await fetch('https://api.weather.gov/alerts/active?status=actual', {
-                    headers: { 'Accept': 'application/geo+json' }
-                });
+                const [flRes, gaRes, scRes] = await Promise.all([
+                    fetch('https://api.weather.gov/alerts/active?area=FL', { headers: { 'Accept': 'application/geo+json' } }),
+                    fetch('https://api.weather.gov/alerts/active?area=GA', { headers: { 'Accept': 'application/geo+json' } }),
+                    fetch('https://api.weather.gov/alerts/active?area=SC', { headers: { 'Accept': 'application/geo+json' } })
+                ]);
 
-                if (!response.ok) {
-                    throw new Error(`HTTP ${response.status}`);
-                }
+                const flData = await flRes.json();
+                const gaData = await gaRes.json();
+                const scData = await scRes.json();
 
-                const data = await response.json();
-                const allFeatures = data.features || [];
+                const allFeatures = [
+                    ...(flData.features || []),
+                    ...(gaData.features || []),
+                    ...(scData.features || [])
+                ];
 
                 const seenIds = new Set();
-                const uniqueAlerts = allFeatures.filter(feature => {
-                    if (!feature || !feature.properties) return false;
+                const polygonAlerts = allFeatures.filter(feature => {
+                    if (!feature || !feature.geometry || !feature.properties) return false;
                     if (seenIds.has(feature.id)) return false;
                     seenIds.add(feature.id);
-                    return true;
-                });
-
-                const directPolygonAlerts = [];
-                const zoneBasedAlerts = [];
-
-                uniqueAlerts.forEach(feature => {
-                    const geomType = feature.geometry && feature.geometry.type;
-                    if (geomType === 'Polygon' || geomType === 'MultiPolygon') {
-                        directPolygonAlerts.push(feature);
-                    } else if (Array.isArray(feature.properties.affectedZones) && feature.properties.affectedZones.length > 0) {
-                        zoneBasedAlerts.push(feature);
-                    }
-                });
-
-                const uniqueZoneUrls = Array.from(
-                    new Set(zoneBasedAlerts.flatMap(f => f.properties.affectedZones || []))
-                );
-
-                await runWithConcurrency(uniqueZoneUrls, 8, getZoneGeometry);
-
-                const zoneFeatures = [];
-                zoneBasedAlerts.forEach(alertFeature => {
-                    const zones = alertFeature.properties.affectedZones || [];
-                    zones.forEach(zUrl => {
-                        const geom = zoneGeometryCache.get(zUrl);
-                        if (geom) {
-                            zoneFeatures.push({
-                                type: "Feature",
-                                id: `${alertFeature.id}_${zUrl}`,
-                                properties: alertFeature.properties,
-                                geometry: geom
-                            });
-                        }
-                    });
+                    return feature.geometry.type === 'Polygon' || feature.geometry.type === 'MultiPolygon';
                 });
 
                 alertsLayerGroup.clearLayers();
 
-                const polyLayer = L.geoJSON(directPolygonAlerts, {
+                const geoJsonLayer = L.geoJSON(polygonAlerts, {
                     pane: 'alertsPane',
                     style: function (feature) {
                         const color = getAlertColor(feature.properties.event);
@@ -1643,42 +996,59 @@
                             weight: 2.5,
                             opacity: 0.95,
                             fillColor: color,
-                            fillOpacity: 0.24
+                            fillOpacity: 0.22
                         };
                     },
                     onEachFeature: function (feature, layer) {
-                        bindAlertPopup(feature, layer, (target) => polyLayer.resetStyle(target));
+                        const props = feature.properties;
+                        const eventTitle = escapeHtml(props.event || "Weather Alert");
+                        const headline = escapeHtml(props.headline || "");
+                        const areaDesc = escapeHtml(props.areaDesc || "");
+                        const description = escapeHtml(props.description || "No additional details.");
+                        const expires = props.expires
+                            ? new Date(props.expires).toLocaleTimeString('en-US', {
+                                timeZone: 'America/New_York',
+                                hour: '2-digit',
+                                minute: '2-digit',
+                                timeZoneName: 'short'
+                            })
+                            : "Unknown";
+
+                        const popupHtml = `
+                            <div class="alert-popup">
+                                <h3>${eventTitle}</h3>
+                                <div class="meta">
+                                    <strong>Expires:</strong> ${expires}<br>
+                                    <strong>Areas:</strong> ${areaDesc}
+                                </div>
+                                ${headline ? `<p style="font-weight:600; margin-bottom:6px;">${headline}</p>` : ''}
+                                <p>${description}</p>
+                            </div>
+                        `;
+
+                        layer.bindPopup(popupHtml);
+                        layer.bindTooltip(eventTitle, { sticky: true });
+
+                        layer.on({
+                            mouseover: function (e) {
+                                e.target.setStyle({ weight: 4, fillOpacity: 0.35 });
+                            },
+                            mouseout: function (e) {
+                                geoJsonLayer.resetStyle(e.target);
+                            }
+                        });
                     }
                 });
 
-                const zoneLayer = L.geoJSON(zoneFeatures, {
-                    pane: 'alertsPane',
-                    style: function (feature) {
-                        const color = getAlertColor(feature.properties.event);
-                        return {
-                            color: color,
-                            weight: 1.5,
-                            opacity: 0.85,
-                            fillColor: color,
-                            fillOpacity: 0.16
-                        };
-                    },
-                    onEachFeature: function (feature, layer) {
-                        bindAlertPopup(feature, layer, (target) => zoneLayer.resetStyle(target));
-                    }
-                });
+                alertsLayerGroup.addLayer(geoJsonLayer);
 
-                alertsLayerGroup.addLayer(zoneLayer);
-                alertsLayerGroup.addLayer(polyLayer);
-
-                const mappedAlertCount = directPolygonAlerts.length + zoneBasedAlerts.length;
-                badge.textContent = `${mappedAlertCount} US Active`;
-                if (mappedAlertCount > 0) {
+                badge.textContent = `${polygonAlerts.length} Active`;
+                if (polygonAlerts.length > 0) {
                     badge.classList.add('has-alerts');
-                    statusText.textContent = `Showing ${directPolygonAlerts.length} polygon & ${zoneBasedAlerts.length} zone/county alerts.`;
+                    statusText.textContent = "Click any colored polygon for warning details.";
                 } else {
                     badge.classList.remove('has-alerts');
-                    statusText.textContent = "No active watches or warnings nationwide right now.";
+                    statusText.textContent = "No polygon warnings active in FL/GA/SC right now.";
                 }
             } catch (err) {
                 badge.textContent = "Error";
@@ -1688,8 +1058,22 @@
             }
         }
 
+        function toggleAlertsLayer() {
+            const btn = document.getElementById('btn-alerts-toggle');
+            alertsVisible = !alertsVisible;
+            if (alertsVisible) {
+                map.addLayer(alertsLayerGroup);
+                btn.textContent = "NWS Alerts: ON";
+                btn.classList.add('alerts-active');
+            } else {
+                map.removeLayer(alertsLayerGroup);
+                btn.textContent = "NWS Alerts: OFF";
+                btn.classList.remove('alerts-active');
+            }
+        }
+
         // ==========================================
-        // RADAR ANIMATION & SLIDERS (RAINVIEWER + IEM NEXRAD FALLBACK)
+        // RAINVIEWER RADAR ANIMATION & SLIDERS
         // ==========================================
         let apiData = {};
         let radarFrames = [];
@@ -1699,16 +1083,6 @@
         let animationTimer = null;
         let radarOpacity = 0.75;
         let playbackIntervalMs = 600;
-        let usingIemFallback = false;
-
-        function clearRadarLayers() {
-            Object.values(radarLayers).forEach(layer => {
-                if (map.hasLayer(layer)) {
-                    map.removeLayer(layer);
-                }
-            });
-            radarLayers = {};
-        }
 
         function setRadarOpacity(percentValue) {
             const parsed = Number(percentValue);
@@ -1729,72 +1103,33 @@
             }
         }
 
-        function activateIemFallback() {
-            usingIemFallback = true;
-            clearRadarLayers();
-
-            const nowSec = Math.floor(Date.now() / 1000);
-            radarFrames = [{ time: nowSec, label: "NEXRAD Live" }];
-
-            const wmsLayer = L.tileLayer.wms('https://mesonet.agron.iastate.edu/cgi-bin/wms/nexrad/n0q.cgi', {
-                layers: 'nexrad-n0q-900913',
-                format: 'image/png',
-                transparent: true,
-                opacity: radarOpacity,
-                zIndex: 10
-            }).addTo(map);
-
-            radarLayers[0] = wmsLayer;
-            currentIndex = 0;
-            showFrame(0);
-        }
-
         async function fetchRadarData() {
             try {
-                const response = await fetch('https://api.rainviewer.com/public/weather-maps.json', {
-                    mode: 'cors',
-                    cache: 'no-store'
-                });
-                if (!response.ok) throw new Error(`RainViewer HTTP ${response.status}`);
+                const response = await fetch('https://api.rainviewer.com/public/weather-maps.json');
                 apiData = await response.json();
+                
+                Object.values(radarLayers).forEach(layer => map.removeLayer(layer));
+                radarLayers = {};
 
-                const pastFrames = apiData?.radar?.past;
-                if (!apiData?.host || !Array.isArray(pastFrames) || !pastFrames.length) {
-                    throw new Error("Invalid RainViewer frame list");
-                }
-
-                clearRadarLayers();
-                usingIemFallback = false;
-                radarFrames = pastFrames.slice(-6);
-                let tileErrorCount = 0;
-
+                radarFrames = apiData.radar.past;
+                
                 radarFrames.forEach((frame, index) => {
-                    const tileUrl = `${apiData.host}${frame.path}/256/{z}/{x}/{y}/2/1_1.png`;
-                    const layer = L.tileLayer(tileUrl, {
-                        tileSize: 256,
+                    const tileUrl = `${apiData.host}${frame.path}/512/{z}/{x}/{y}/2/1_1.png`;
+                    radarLayers[index] = L.tileLayer(tileUrl, {
+                        tileSize: 512,
+                        zoomOffset: -1,
                         opacity: 0,
                         maxNativeZoom: 7,
-                        maxZoom: 18,
                         zIndex: 10
-                    });
-
-                    layer.on('tileerror', () => {
-                        tileErrorCount += 1;
-                        if (tileErrorCount >= 2 && !usingIemFallback) {
-                            activateIemFallback();
-                        }
-                    });
-
-                    layer.addTo(map);
-                    radarLayers[index] = layer;
+                    }).addTo(map);
                 });
 
                 currentIndex = radarFrames.length - 1;
                 showFrame(currentIndex);
                 if (isPlaying) startAnimation();
             } catch (err) {
-                console.warn("RainViewer blocked or unreachable; switching to IEM NEXRAD:", err);
-                activateIemFallback();
+                document.getElementById('timestamp').innerText = "Error loading radar";
+                console.error("Failed to fetch radar data:", err);
             }
         }
 
@@ -1802,18 +1137,12 @@
             if (!radarFrames.length) return;
 
             Object.keys(radarLayers).forEach(key => {
-                const layerIndex = parseInt(key, 10);
-                radarLayers[key].setOpacity(layerIndex === index ? radarOpacity : 0);
+                radarLayers[key].setOpacity(parseInt(key, 10) === index ? radarOpacity : 0);
             });
 
-            const frame = radarFrames[index];
-            if (frame.label) {
-                document.getElementById('timestamp').innerText = frame.label;
-                return;
-            }
-
-            const date = new Date(frame.time * 1000);
+            const date = new Date(radarFrames[index].time * 1000);
             const timeString = date.toLocaleTimeString('en-US', {
+                timeZone: 'America/New_York',
                 hour: '2-digit',
                 minute: '2-digit',
                 timeZoneName: 'short'
@@ -1822,13 +1151,13 @@
         }
 
         function nextFrame() {
-            if (!radarFrames.length || usingIemFallback) return;
+            if (!radarFrames.length) return;
             currentIndex = (currentIndex + 1) % radarFrames.length;
             showFrame(currentIndex);
         }
 
         function prevFrame() {
-            if (!radarFrames.length || usingIemFallback) return;
+            if (!radarFrames.length) return;
             pauseAnimation();
             currentIndex = (currentIndex - 1 + radarFrames.length) % radarFrames.length;
             showFrame(currentIndex);
@@ -1838,7 +1167,6 @@
             clearInterval(animationTimer);
             isPlaying = true;
             document.getElementById('play-pause').innerText = "Pause";
-            if (usingIemFallback) return;
             animationTimer = setInterval(() => {
                 nextFrame();
             }, playbackIntervalMs);
@@ -1860,9 +1188,9 @@
 
         // Toggle between Interactive Leaflet Map and NWS Official Station GIF
         function switchView(view) {
-            currentViewMode = view;
             const mapEl = document.getElementById('map');
             const controlsEl = document.getElementById('radar-controls');
+            const attrEl = document.getElementById('rv-attr');
             const alertsPanel = document.getElementById('alerts-panel');
             const nwsEl = document.getElementById('nws-container');
             const btnInt = document.getElementById('btn-interactive');
@@ -1871,15 +1199,17 @@
             if (view === 'interactive') {
                 mapEl.style.display = 'block';
                 controlsEl.style.display = 'flex';
+                attrEl.style.display = 'block';
+                alertsPanel.style.display = 'block';
                 nwsEl.style.display = 'none';
                 btnInt.classList.add('active');
                 btnNws.classList.remove('active');
-                setAlertsPanelVisible(alertsPanelVisible, false);
                 map.invalidateSize();
             } else {
                 mapEl.style.display = 'none';
                 controlsEl.style.display = 'none';
-                alertsPanel.classList.add('closed');
+                attrEl.style.display = 'none';
+                alertsPanel.style.display = 'none';
                 nwsEl.style.display = 'flex';
                 btnInt.classList.remove('active');
                 btnNws.classList.add('active');
@@ -1897,9 +1227,8 @@
             fetchNWSAlerts();
         }
 
-        // Restore saved preferences, range rings & dropped pin, then load radar & alerts
+        // Restore saved range rings & dropped pin, then load radar & alerts
         setRangeRingsVisible(rangeRingsVisible, false);
-        setAlertsPanelVisible(alertsPanelVisible, false);
         if (initialPrefs.pin) {
             placeViewerPin(initialPrefs.pin.lat, initialPrefs.pin.lng, initialPrefs.pin.label, false, false);
             map.setView([initialPrefs.pin.lat, initialPrefs.pin.lng], Math.max(initialSite.zoom, 9));
