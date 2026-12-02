@@ -4,7 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta http-equiv="refresh" content="300">
+    <meta name="theme-color" content="#1e1e24">
     <title>Live Doppler Radar & NWS Alerts</title>
+    <link id="pwa-manifest-link" rel="manifest" href="">
+    <link id="pwa-apple-icon" rel="apple-touch-icon" href="">
     
     <!-- Leaflet CSS -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -56,6 +59,15 @@
             padding: 2px 8px;
             border-radius: 4px;
         }
+        .brand-credit {
+            font-size: 0.8rem;
+            color: #d1d5db;
+            background: #262630;
+            border: 1px solid #3a3a46;
+            padding: 2px 9px;
+            border-radius: 4px;
+            white-space: nowrap;
+        }
         .view-toggle {
             display: flex;
             flex-wrap: wrap;
@@ -79,6 +91,14 @@
         button.active {
             background-color: #0066cc;
             border-color: #0088ff;
+        }
+        button.install-btn {
+            background-color: #0284c7;
+            border-color: #38bdf8;
+            font-weight: 600;
+        }
+        button.install-btn:hover {
+            background-color: #0369a1;
         }
         button.rings-active {
             background-color: #1d4ed8;
@@ -662,6 +682,10 @@
                 font-size: 0.72rem;
                 padding: 2px 6px;
             }
+            .brand-credit {
+                font-size: 0.72rem;
+                padding: 2px 6px;
+            }
             .view-toggle {
                 width: 100%;
                 justify-content: flex-start;
@@ -736,8 +760,10 @@
         <div class="header-title-group">
             <h1>Doppler Radar</h1>
             <span class="station-pill" id="active-station-pill">KJAX &bull; Jacksonville, FL</span>
+            <span class="brand-credit">Weather Map by Billy Sparks &copy; <span id="copyright-year"></span></span>
         </div>
         <div class="view-toggle">
+            <button id="btn-install-pwa" class="install-btn" style="display: none;" onclick="installPWA()">Install App</button>
             <button id="btn-settings" onclick="toggleSettingsPanel()">&#9881; Settings</button>
             <button id="btn-rings-toggle" class="rings-active" onclick="toggleRangeRings()">Rings: ON</button>
             <button id="btn-fronts-toggle" class="fronts-active" onclick="toggleFronts()">Fronts: ON</button>
@@ -912,6 +938,134 @@
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     
     <script>
+        // ==========================================
+        // AUTOMATIC COPYRIGHT YEAR
+        // ==========================================
+        function updateCopyrightYear() {
+            const yearEl = document.getElementById('copyright-year');
+            if (yearEl) {
+                yearEl.textContent = new Date().getFullYear();
+            }
+        }
+        updateCopyrightYear();
+        setInterval(updateCopyrightYear, 60 * 60 * 1000);
+
+        // ==========================================
+        // PWA MANIFEST, ICON & SERVICE WORKER
+        // ==========================================
+        let deferredInstallPrompt = null;
+
+        function createRadarIconDataUrl() {
+            const svg = `
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+                    <rect width="512" height="512" rx="96" fill="#121212"/>
+                    <circle cx="256" cy="256" r="184" fill="none" stroke="#1e3a8a" stroke-width="10"/>
+                    <circle cx="256" cy="256" r="124" fill="none" stroke="#2563eb" stroke-width="10"/>
+                    <circle cx="256" cy="256" r="64" fill="none" stroke="#38bdf8" stroke-width="10"/>
+                    <path d="M256 256 L256 72 A184 184 0 0 1 432 198 Z" fill="#22c55e" fill-opacity="0.35"/>
+                    <line x1="256" y1="256" x2="412" y2="148" stroke="#4ade80" stroke-width="8" stroke-linecap="round"/>
+                    <circle cx="256" cy="256" r="18" fill="#60a5fa"/>
+                </svg>
+            `.trim();
+            return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+        }
+
+        function initPWAManifestAndServiceWorker() {
+            const iconUrl = createRadarIconDataUrl();
+            const appleIcon = document.getElementById('pwa-apple-icon');
+            if (appleIcon) appleIcon.href = iconUrl;
+
+            const manifestObj = {
+                name: "Live Doppler Radar & NWS Alerts",
+                short_name: "Doppler Radar",
+                description: "Live Doppler radar loop, NWS watches & warnings, surface fronts, H/L pressure centers, and pin weather.",
+                start_url: window.location.href,
+                scope: "./",
+                display: "standalone",
+                orientation: "any",
+                background_color: "#121212",
+                theme_color: "#1e1e24",
+                icons: [
+                    {
+                        src: iconUrl,
+                        sizes: "192x192",
+                        type: "image/svg+xml",
+                        purpose: "any maskable"
+                    },
+                    {
+                        src: iconUrl,
+                        sizes: "512x512",
+                        type: "image/svg+xml",
+                        purpose: "any maskable"
+                    }
+                ]
+            };
+
+            try {
+                const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: "application/manifest+json" });
+                const manifestUrl = URL.createObjectURL(manifestBlob);
+                const manifestLink = document.getElementById('pwa-manifest-link');
+                if (manifestLink) manifestLink.href = manifestUrl;
+            } catch (err) {
+                console.warn("Could not attach PWA manifest:", err);
+            }
+
+            if ("serviceWorker" in navigator && (window.location.protocol === "https:" || window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1")) {
+                const swCode = `
+                    const CACHE_NAME = "doppler-radar-pwa-v1";
+                    self.addEventListener("install", (event) => {
+                        self.skipWaiting();
+                    });
+                    self.addEventListener("activate", (event) => {
+                        event.waitUntil(
+                            caches.keys().then((keys) =>
+                                Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+                            ).then(() => self.clients.claim())
+                        );
+                    });
+                    self.addEventListener("fetch", (event) => {
+                        if (event.request.method !== "GET") return;
+                        event.respondWith(
+                            fetch(event.request).catch(() => caches.match(event.request))
+                        );
+                    });
+                `;
+                try {
+                    const swBlob = new Blob([swCode], { type: "application/javascript" });
+                    const swUrl = URL.createObjectURL(swBlob);
+                    navigator.serviceWorker.register(swUrl).catch((err) => {
+                        console.warn("Service worker registration skipped:", err);
+                    });
+                } catch (err) {
+                    console.warn("Could not create service worker blob:", err);
+                }
+            }
+        }
+
+        window.addEventListener("beforeinstallprompt", (e) => {
+            e.preventDefault();
+            deferredInstallPrompt = e;
+            const btn = document.getElementById("btn-install-pwa");
+            if (btn) btn.style.display = "inline-block";
+        });
+
+        window.addEventListener("appinstalled", () => {
+            deferredInstallPrompt = null;
+            const btn = document.getElementById("btn-install-pwa");
+            if (btn) btn.style.display = "none";
+        });
+
+        async function installPWA() {
+            if (!deferredInstallPrompt) return;
+            deferredInstallPrompt.prompt();
+            await deferredInstallPrompt.userChoice;
+            deferredInstallPrompt = null;
+            const btn = document.getElementById("btn-install-pwa");
+            if (btn) btn.style.display = "none";
+        }
+
+        initPWAManifestAndServiceWorker();
+
         // ==========================================
         // NATIONWIDE NEXRAD RADAR SITES BY STATE
         // ==========================================
