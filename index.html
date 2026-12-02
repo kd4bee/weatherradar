@@ -84,6 +84,10 @@
             background-color: #1d4ed8;
             border-color: #60a5fa;
         }
+        button.fronts-active {
+            background-color: #6d28d9;
+            border-color: #a78bfa;
+        }
         button.alerts-active {
             background-color: #b91c1c;
             border-color: #ef4444;
@@ -124,6 +128,22 @@
             box-shadow: none;
         }
         .range-ring-label::before {
+            display: none;
+        }
+        /* Weather front pressure labels */
+        .front-pressure-label {
+            background: rgba(17, 24, 39, 0.92);
+            border: 1px solid #9ca3af;
+            color: #f9fafb;
+            font-family: monospace;
+            font-size: 0.72rem;
+            font-weight: 700;
+            padding: 2px 6px;
+            border-radius: 4px;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.55);
+            white-space: nowrap;
+        }
+        .front-pressure-label::before {
             display: none;
         }
         /* Radar dot popup link */
@@ -622,6 +642,7 @@
         <div class="view-toggle">
             <button id="btn-settings" onclick="toggleSettingsPanel()">&#9881; Settings</button>
             <button id="btn-rings-toggle" class="rings-active" onclick="toggleRangeRings()">Rings: ON</button>
+            <button id="btn-fronts-toggle" class="fronts-active" onclick="toggleFronts()">Fronts: ON</button>
             <button id="btn-alerts-panel-toggle" class="alerts-active" onclick="toggleAlertsPanel()">Alerts Box: ON</button>
             <button id="btn-interactive" class="active" onclick="switchView('interactive')">Map</button>
             <button id="btn-nws" onclick="switchView('nws')">NWS Loop</button>
@@ -653,6 +674,10 @@
                 <label class="checkbox-row">
                     <input id="settings-rings-checkbox" type="checkbox" checked onchange="setRangeRingsVisible(this.checked)">
                     <span>Show 50-mile and 100-mile range rings</span>
+                </label>
+                <label class="checkbox-row">
+                    <input id="settings-fronts-checkbox" type="checkbox" checked onchange="setFrontsVisible(this.checked)">
+                    <span>Show weather front lines &amp; pressure (mb)</span>
                 </label>
                 <label class="checkbox-row">
                     <input id="settings-alerts-panel-checkbox" type="checkbox" checked onchange="setAlertsPanelVisible(this.checked)">
@@ -1031,6 +1056,7 @@
             const defaults = {
                 station: "KJAX",
                 rangeRingsVisible: true,
+                frontsVisible: true,
                 alertsPanelVisible: true,
                 pin: null
             };
@@ -1040,6 +1066,7 @@
                 const parsed = JSON.parse(raw);
                 const validStation = RADAR_SITES[parsed.station] ? parsed.station : defaults.station;
                 const validRings = typeof parsed.rangeRingsVisible === "boolean" ? parsed.rangeRingsVisible : defaults.rangeRingsVisible;
+                const validFronts = typeof parsed.frontsVisible === "boolean" ? parsed.frontsVisible : defaults.frontsVisible;
                 const validAlertsPanel = typeof parsed.alertsPanelVisible === "boolean" ? parsed.alertsPanelVisible : defaults.alertsPanelVisible;
                 const validPin = (
                     parsed.pin &&
@@ -1056,6 +1083,7 @@
                 return {
                     station: validStation,
                     rangeRingsVisible: validRings,
+                    frontsVisible: validFronts,
                     alertsPanelVisible: validAlertsPanel,
                     pin: validPin
                 };
@@ -1071,6 +1099,7 @@
                 const next = {
                     station: partialUpdate.station !== undefined ? partialUpdate.station : currentStation,
                     rangeRingsVisible: partialUpdate.rangeRingsVisible !== undefined ? partialUpdate.rangeRingsVisible : rangeRingsVisible,
+                    frontsVisible: partialUpdate.frontsVisible !== undefined ? partialUpdate.frontsVisible : frontsVisible,
                     alertsPanelVisible: partialUpdate.alertsPanelVisible !== undefined ? partialUpdate.alertsPanelVisible : alertsPanelVisible,
                     pin: partialUpdate.pin !== undefined ? partialUpdate.pin : (viewerMarker ? {
                         lat: viewerMarker.getLatLng().lat,
@@ -1110,6 +1139,9 @@
         // Dedicated Leaflet panes above radar tiles
         map.createPane('ringsPane');
         map.getPane('ringsPane').style.zIndex = 420;
+
+        map.createPane('frontsPane');
+        map.getPane('frontsPane').style.zIndex = 435;
 
         map.createPane('alertsPane');
         map.getPane('alertsPane').style.zIndex = 450;
@@ -1185,6 +1217,201 @@
 
         function toggleAlertsPanel() {
             setAlertsPanelVisible(!alertsPanelVisible, true);
+        }
+
+        // ==========================================
+        // WEATHER FRONT LINES & BAROMETRIC PRESSURE (MB)
+        // ==========================================
+        let frontsLayerGroup = L.layerGroup().addTo(map);
+        let frontsVisible = initialPrefs.frontsVisible;
+        let frontsLoadedOnce = false;
+        const frontPressureCache = new Map();
+
+        function getFrontStyle(frontText) {
+            const lower = (frontText || "").toLowerCase();
+            if (lower.includes("cold")) {
+                return { label: "Cold Front", color: "#3b82f6", weight: 3.5, dashArray: null };
+            }
+            if (lower.includes("warm")) {
+                return { label: "Warm Front", color: "#ef4444", weight: 3.5, dashArray: null };
+            }
+            if (lower.includes("stationary")) {
+                return { label: "Stationary Front", color: "#ec4899", weight: 3.5, dashArray: "8, 6" };
+            }
+            if (lower.includes("occluded")) {
+                return { label: "Occluded Front", color: "#a855f7", weight: 3.5, dashArray: null };
+            }
+            if (lower.includes("trough")) {
+                return { label: "Surface Trough", color: "#f59e0b", weight: 2.5, dashArray: "6, 6" };
+            }
+            return { label: frontText || "Weather Front", color: "#c084fc", weight: 3, dashArray: null };
+        }
+
+        function extractPressureMbFromProps(props) {
+            if (!props) return null;
+            const candidates = [props.popupconte, props.feat, props.pressure, props.mslp];
+            for (const val of candidates) {
+                if (typeof val !== "string" && typeof val !== "number") continue;
+                const str = String(val);
+                const match = str.match(/(\b9\d{2}|\b10\d{2})\s*(?:mb|hpa)?/i);
+                if (match) {
+                    const num = Number(match[1]);
+                    if (num >= 900 && num <= 1080) {
+                        return Math.round(num);
+                    }
+                }
+            }
+            return null;
+        }
+
+        function getLineMidpointLatLng(geometry) {
+            if (!geometry) return null;
+            let coords = null;
+            if (geometry.type === "LineString" && Array.isArray(geometry.coordinates) && geometry.coordinates.length > 0) {
+                coords = geometry.coordinates;
+            } else if (geometry.type === "MultiLineString" && Array.isArray(geometry.coordinates)) {
+                const nonEmpty = geometry.coordinates.filter(line => Array.isArray(line) && line.length > 0);
+                if (nonEmpty.length > 0) {
+                    coords = nonEmpty[Math.floor(nonEmpty.length / 2)];
+                }
+            }
+            if (!coords || coords.length === 0) return null;
+            const mid = coords[Math.floor(coords.length / 2)];
+            if (!Array.isArray(mid) || mid.length < 2) return null;
+            return [Number(mid[1]), Number(mid[0])];
+        }
+
+        async function fetchPressureMbAtPoint(lat, lng) {
+            const key = `${lat.toFixed(1)},${lng.toFixed(1)}`;
+            if (frontPressureCache.has(key)) {
+                return frontPressureCache.get(key);
+            }
+            try {
+                const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(3)}&longitude=${lng.toFixed(3)}&current=pressure_msl,surface_pressure`;
+                const res = await fetch(url);
+                if (!res.ok) {
+                    frontPressureCache.set(key, null);
+                    return null;
+                }
+                const json = await res.json();
+                const current = json && json.current ? json.current : {};
+                const rawMb = typeof current.pressure_msl === "number"
+                    ? current.pressure_msl
+                    : (typeof current.surface_pressure === "number" ? current.surface_pressure : null);
+                const rounded = rawMb !== null && Number.isFinite(rawMb) ? Math.round(rawMb) : null;
+                frontPressureCache.set(key, rounded);
+                return rounded;
+            } catch (err) {
+                frontPressureCache.set(key, null);
+                return null;
+            }
+        }
+
+        async function fetchWeatherFronts() {
+            if (!frontsVisible) return;
+            try {
+                const url = "https://mapservices.weather.noaa.gov/vector/rest/services/outlooks/natl_fcst_wx_chart/MapServer/2/query?where=1%3D1&outFields=*&f=geojson";
+                const response = await fetch(url);
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+                const geojson = await response.json();
+                const features = Array.isArray(geojson.features) ? geojson.features : [];
+
+                const tasks = features.map(feature => async () => {
+                    const props = feature.properties || {};
+                    const parsedMb = extractPressureMbFromProps(props);
+                    const midpoint = getLineMidpointLatLng(feature.geometry);
+                    let pressureMb = parsedMb;
+                    if (pressureMb === null && midpoint) {
+                        pressureMb = await fetchPressureMbAtPoint(midpoint[0], midpoint[1]);
+                    }
+                    return { feature, midpoint, pressureMb };
+                });
+
+                const enriched = await runWithConcurrency(tasks, 6, fn => fn());
+
+                frontsLayerGroup.clearLayers();
+
+                enriched.forEach(({ feature, midpoint, pressureMb }) => {
+                    const props = feature.properties || {};
+                    const styleInfo = getFrontStyle(props.feat || props.popupconte);
+                    const pressureText = pressureMb !== null ? `${pressureMb} mb` : "Pressure N/A";
+                    const labelContent = `${styleInfo.label} • ${pressureText}`;
+
+                    const lineLayer = L.geoJSON(feature, {
+                        pane: 'frontsPane',
+                        style: {
+                            color: styleInfo.color,
+                            weight: styleInfo.weight,
+                            opacity: 0.92,
+                            dashArray: styleInfo.dashArray
+                        }
+                    });
+
+                    lineLayer.bindTooltip(labelContent, { sticky: true });
+                    lineLayer.bindPopup(
+                        `<div class="alert-popup">` +
+                        `<h3>${escapeHtml(labelContent)}</h3>` +
+                        `<div class="meta">Source: NOAA / WPC Surface Fronts</div>` +
+                        `<p>Barometric Pressure: <strong>${escapeHtml(pressureText)}</strong></p>` +
+                        `</div>`
+                    );
+
+                    frontsLayerGroup.addLayer(lineLayer);
+
+                    if (midpoint) {
+                        const badge = L.tooltip({
+                            permanent: true,
+                            direction: 'center',
+                            className: 'front-pressure-label',
+                            interactive: false
+                        })
+                            .setLatLng(midpoint)
+                            .setContent(`${pressureText}`);
+                        frontsLayerGroup.addLayer(badge);
+                    }
+                });
+
+                frontsLoadedOnce = true;
+            } catch (err) {
+                console.warn("Could not load weather front lines:", err);
+            }
+        }
+
+        function setFrontsVisible(visible, shouldSave = true) {
+            frontsVisible = Boolean(visible);
+            const btn = document.getElementById('btn-fronts-toggle');
+            const checkbox = document.getElementById('settings-fronts-checkbox');
+
+            if (checkbox) checkbox.checked = frontsVisible;
+
+            if (frontsVisible) {
+                if (!map.hasLayer(frontsLayerGroup)) {
+                    map.addLayer(frontsLayerGroup);
+                }
+                if (btn) {
+                    btn.textContent = "Fronts: ON";
+                    btn.classList.add('fronts-active');
+                }
+                if (!frontsLoadedOnce) {
+                    fetchWeatherFronts();
+                }
+            } else {
+                map.removeLayer(frontsLayerGroup);
+                if (btn) {
+                    btn.textContent = "Fronts: OFF";
+                    btn.classList.remove('fronts-active');
+                }
+            }
+
+            if (shouldSave) {
+                savePreferences({ frontsVisible });
+            }
+        }
+
+        function toggleFronts() {
+            setFrontsVisible(!frontsVisible, true);
         }
 
         // ==========================================
@@ -1869,10 +2096,12 @@
         function refreshAll() {
             fetchRadarData();
             fetchNWSAlerts();
+            if (frontsVisible) fetchWeatherFronts();
         }
 
-        // Restore saved preferences, range rings & dropped pin, then load radar & alerts
+        // Restore saved preferences, range rings, fronts & dropped pin, then load radar & alerts
         setRangeRingsVisible(rangeRingsVisible, false);
+        setFrontsVisible(frontsVisible, false);
         setAlertsPanelVisible(alertsPanelVisible, false);
         if (initialPrefs.pin) {
             placeViewerPin(initialPrefs.pin.lat, initialPrefs.pin.lng, initialPrefs.pin.label, false, false);
@@ -1880,8 +2109,9 @@
         }
         refreshNWS();
         refreshAll();
-        setInterval(fetchRadarData, 5 * 60 * 1000);   // Refresh radar every 5 mins
-        setInterval(fetchNWSAlerts, 2 * 60 * 1000);   // Refresh NWS alerts every 2 mins
+        setInterval(fetchRadarData, 5 * 60 * 1000);       // Refresh radar every 5 mins
+        setInterval(fetchNWSAlerts, 2 * 60 * 1000);       // Refresh NWS alerts every 2 mins
+        setInterval(fetchWeatherFronts, 15 * 60 * 1000);  // Refresh fronts every 15 mins
     </script>
 </body>
 </html>
