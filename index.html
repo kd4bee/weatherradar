@@ -88,6 +88,18 @@
             background-color: #6d28d9;
             border-color: #a78bfa;
         }
+        button.pressure-active {
+            background-color: #0369a1;
+            border-color: #38bdf8;
+        }
+        button.legend-active {
+            background-color: #4338ca;
+            border-color: #818cf8;
+        }
+        button.pinwx-active {
+            background-color: #0f766e;
+            border-color: #2dd4bf;
+        }
         button.alerts-active {
             background-color: #b91c1c;
             border-color: #ef4444;
@@ -146,6 +158,85 @@
         .front-pressure-label::before {
             display: none;
         }
+        /* High (H) and Low (L) Pressure Center Badges */
+        .pressure-center-badge {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            line-height: 1;
+            pointer-events: auto;
+            user-select: none;
+            text-shadow: 0 1px 3px #000, 0 0 6px #000;
+        }
+        .pressure-center-letter {
+            font-size: 1.35rem;
+            font-weight: 900;
+            font-family: Arial, Helvetica, sans-serif;
+        }
+        .pressure-center-letter.high {
+            color: #3b82f6;
+        }
+        .pressure-center-letter.low {
+            color: #ef4444;
+        }
+        .pressure-center-mb {
+            margin-top: 2px;
+            font-family: monospace;
+            font-size: 0.68rem;
+            font-weight: 700;
+            color: #f3f4f6;
+            background: rgba(17, 24, 39, 0.88);
+            border: 1px solid #4b5563;
+            border-radius: 3px;
+            padding: 1px 4px;
+            white-space: nowrap;
+        }
+        /* Weather Fronts Legend Box */
+        .fronts-legend-panel {
+            position: absolute;
+            bottom: 92px;
+            left: 12px;
+            background: rgba(24, 24, 30, 0.94);
+            backdrop-filter: blur(6px);
+            border: 1px solid #3a3a46;
+            border-radius: 8px;
+            padding: 9px 12px;
+            z-index: 1000;
+            width: 210px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
+            font-size: 0.78rem;
+        }
+        .fronts-legend-panel.closed {
+            display: none !important;
+        }
+        .fronts-legend-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 600;
+            color: #f3f4f6;
+            margin-bottom: 6px;
+            padding-bottom: 4px;
+            border-bottom: 1px solid #333;
+        }
+        .front-legend-list {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            color: #d1d5db;
+        }
+        .front-legend-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .front-line-sample {
+            width: 26px;
+            height: 0;
+            flex-shrink: 0;
+        }
         /* Radar dot popup link */
         .radar-popup-link {
             display: inline-block;
@@ -170,7 +261,7 @@
             border-radius: 8px;
             padding: 14px 16px;
             z-index: 1002;
-            width: 330px;
+            width: 340px;
             max-width: calc(100vw - 24px);
             max-height: calc(100% - 140px);
             overflow-y: auto;
@@ -314,7 +405,7 @@
             padding: 6px 8px;
             border-radius: 4px;
             border: 1px solid #2e2e38;
-            line-height: 1.45;
+            line-height: 1.5;
         }
         /* Pulsing Viewer Location Pin */
         .viewer-pin-wrapper {
@@ -578,7 +669,7 @@
             }
             .view-toggle button {
                 padding: 5px 8px;
-                font-size: 0.75rem;
+                font-size: 0.73rem;
                 flex: 1 1 auto;
                 text-align: center;
             }
@@ -589,6 +680,13 @@
                 width: auto;
                 max-width: none;
                 padding: 8px 11px;
+            }
+            .fronts-legend-panel {
+                bottom: 118px;
+                left: 8px;
+                width: 185px;
+                padding: 7px 10px;
+                font-size: 0.72rem;
             }
             .settings-panel {
                 top: 8px;
@@ -643,6 +741,9 @@
             <button id="btn-settings" onclick="toggleSettingsPanel()">&#9881; Settings</button>
             <button id="btn-rings-toggle" class="rings-active" onclick="toggleRangeRings()">Rings: ON</button>
             <button id="btn-fronts-toggle" class="fronts-active" onclick="toggleFronts()">Fronts: ON</button>
+            <button id="btn-pressure-toggle" class="pressure-active" onclick="togglePressureCenters()">H/L Centers: ON</button>
+            <button id="btn-fronts-legend-toggle" class="legend-active" onclick="toggleFrontsLegend()">Front Legend: ON</button>
+            <button id="btn-pin-wx-toggle" class="pinwx-active" onclick="togglePinWeather()">Pin Weather: ON</button>
             <button id="btn-alerts-panel-toggle" class="alerts-active" onclick="toggleAlertsPanel()">Alerts Box: ON</button>
             <button id="btn-interactive" class="active" onclick="switchView('interactive')">Map</button>
             <button id="btn-nws" onclick="switchView('nws')">NWS Loop</button>
@@ -680,6 +781,18 @@
                     <span>Show weather front lines &amp; pressure (mb)</span>
                 </label>
                 <label class="checkbox-row">
+                    <input id="settings-pressure-checkbox" type="checkbox" checked onchange="setPressureCentersVisible(this.checked)">
+                    <span>Show High (H) &amp; Low (L) pressure centers</span>
+                </label>
+                <label class="checkbox-row">
+                    <input id="settings-fronts-legend-checkbox" type="checkbox" checked onchange="setFrontsLegendVisible(this.checked)">
+                    <span>Show weather fronts legend box</span>
+                </label>
+                <label class="checkbox-row">
+                    <input id="settings-pin-wx-checkbox" type="checkbox" checked onchange="setPinWeatherVisible(this.checked)">
+                    <span>Show live surface weather &amp; wind on pin</span>
+                </label>
+                <label class="checkbox-row">
                     <input id="settings-alerts-panel-checkbox" type="checkbox" checked onchange="setAlertsPanelVisible(this.checked)">
                     <span>Show NWS Warning Polygons window</span>
                 </label>
@@ -697,6 +810,42 @@
                 </div>
                 <div class="location-readout" id="viewer-location-status">
                     No viewer pin placed on map.
+                </div>
+            </div>
+        </div>
+
+        <!-- Weather Fronts Legend -->
+        <div class="fronts-legend-panel" id="fronts-legend-panel">
+            <div class="fronts-legend-header">
+                <span>Surface Fronts Legend</span>
+                <button class="close-panel-btn" onclick="setFrontsLegendVisible(false)" title="Close Surface Fronts Legend" aria-label="Close Surface Fronts Legend">&times;</button>
+            </div>
+            <div class="front-legend-list">
+                <div class="front-legend-row">
+                    <span class="front-line-sample" style="border-top: 3.5px solid #3b82f6;"></span>
+                    <span>Cold Front</span>
+                </div>
+                <div class="front-legend-row">
+                    <span class="front-line-sample" style="border-top: 3.5px solid #ef4444;"></span>
+                    <span>Warm Front</span>
+                </div>
+                <div class="front-legend-row">
+                    <span class="front-line-sample" style="border-top: 3.5px dashed #ec4899;"></span>
+                    <span>Stationary Front</span>
+                </div>
+                <div class="front-legend-row">
+                    <span class="front-line-sample" style="border-top: 3.5px solid #a855f7;"></span>
+                    <span>Occluded Front</span>
+                </div>
+                <div class="front-legend-row">
+                    <span class="front-line-sample" style="border-top: 2.5px dashed #f59e0b;"></span>
+                    <span>Surface Trough</span>
+                </div>
+                <div class="front-legend-row">
+                    <span style="display:inline-flex; gap:4px; width:26px; justify-content:center; font-weight:900;">
+                        <span style="color:#3b82f6;">H</span>/<span style="color:#ef4444;">L</span>
+                    </span>
+                    <span>High / Low Pressure (mb)</span>
                 </div>
             </div>
         </div>
@@ -1057,6 +1206,9 @@
                 station: "KJAX",
                 rangeRingsVisible: true,
                 frontsVisible: true,
+                pressureCentersVisible: true,
+                frontsLegendVisible: true,
+                pinWeatherVisible: true,
                 alertsPanelVisible: true,
                 pin: null
             };
@@ -1067,6 +1219,9 @@
                 const validStation = RADAR_SITES[parsed.station] ? parsed.station : defaults.station;
                 const validRings = typeof parsed.rangeRingsVisible === "boolean" ? parsed.rangeRingsVisible : defaults.rangeRingsVisible;
                 const validFronts = typeof parsed.frontsVisible === "boolean" ? parsed.frontsVisible : defaults.frontsVisible;
+                const validPressure = typeof parsed.pressureCentersVisible === "boolean" ? parsed.pressureCentersVisible : defaults.pressureCentersVisible;
+                const validFrontsLegend = typeof parsed.frontsLegendVisible === "boolean" ? parsed.frontsLegendVisible : defaults.frontsLegendVisible;
+                const validPinWeather = typeof parsed.pinWeatherVisible === "boolean" ? parsed.pinWeatherVisible : defaults.pinWeatherVisible;
                 const validAlertsPanel = typeof parsed.alertsPanelVisible === "boolean" ? parsed.alertsPanelVisible : defaults.alertsPanelVisible;
                 const validPin = (
                     parsed.pin &&
@@ -1084,6 +1239,9 @@
                     station: validStation,
                     rangeRingsVisible: validRings,
                     frontsVisible: validFronts,
+                    pressureCentersVisible: validPressure,
+                    frontsLegendVisible: validFrontsLegend,
+                    pinWeatherVisible: validPinWeather,
                     alertsPanelVisible: validAlertsPanel,
                     pin: validPin
                 };
@@ -1100,6 +1258,9 @@
                     station: partialUpdate.station !== undefined ? partialUpdate.station : currentStation,
                     rangeRingsVisible: partialUpdate.rangeRingsVisible !== undefined ? partialUpdate.rangeRingsVisible : rangeRingsVisible,
                     frontsVisible: partialUpdate.frontsVisible !== undefined ? partialUpdate.frontsVisible : frontsVisible,
+                    pressureCentersVisible: partialUpdate.pressureCentersVisible !== undefined ? partialUpdate.pressureCentersVisible : pressureCentersVisible,
+                    frontsLegendVisible: partialUpdate.frontsLegendVisible !== undefined ? partialUpdate.frontsLegendVisible : frontsLegendVisible,
+                    pinWeatherVisible: partialUpdate.pinWeatherVisible !== undefined ? partialUpdate.pinWeatherVisible : pinWeatherVisible,
                     alertsPanelVisible: partialUpdate.alertsPanelVisible !== undefined ? partialUpdate.alertsPanelVisible : alertsPanelVisible,
                     pin: partialUpdate.pin !== undefined ? partialUpdate.pin : (viewerMarker ? {
                         lat: viewerMarker.getLatLng().lat,
@@ -1117,6 +1278,8 @@
         let currentStation = initialPrefs.station;
         let savedPinLabel = initialPrefs.pin ? initialPrefs.pin.label : "Viewer Location";
         let alertsPanelVisible = initialPrefs.alertsPanelVisible;
+        let frontsLegendVisible = initialPrefs.frontsLegendVisible;
+        let pinWeatherVisible = initialPrefs.pinWeatherVisible;
         let currentViewMode = "interactive";
 
         // Initialize map centered on saved radar site (or default KJAX)
@@ -1142,6 +1305,9 @@
 
         map.createPane('frontsPane');
         map.getPane('frontsPane').style.zIndex = 435;
+
+        map.createPane('pressurePane');
+        map.getPane('pressurePane').style.zIndex = 442;
 
         map.createPane('alertsPane');
         map.getPane('alertsPane').style.zIndex = 450;
@@ -1217,6 +1383,177 @@
 
         function toggleAlertsPanel() {
             setAlertsPanelVisible(!alertsPanelVisible, true);
+        }
+
+        // ==========================================
+        // WEATHER FRONTS LEGEND VISIBILITY
+        // ==========================================
+        function setFrontsLegendVisible(visible, shouldSave = true) {
+            frontsLegendVisible = Boolean(visible);
+            const panel = document.getElementById('fronts-legend-panel');
+            const toggleBtn = document.getElementById('btn-fronts-legend-toggle');
+            const checkbox = document.getElementById('settings-fronts-legend-checkbox');
+
+            if (checkbox) checkbox.checked = frontsLegendVisible;
+
+            if (frontsLegendVisible && currentViewMode === "interactive") {
+                panel.classList.remove('closed');
+            } else {
+                panel.classList.add('closed');
+            }
+
+            if (toggleBtn) {
+                toggleBtn.textContent = frontsLegendVisible ? "Front Legend: ON" : "Front Legend: OFF";
+                toggleBtn.classList.toggle('legend-active', frontsLegendVisible);
+            }
+
+            if (shouldSave) {
+                savePreferences({ frontsLegendVisible });
+            }
+        }
+
+        function toggleFrontsLegend() {
+            setFrontsLegendVisible(!frontsLegendVisible, true);
+        }
+
+        // ==========================================
+        // HIGH (H) & LOW (L) PRESSURE CENTERS
+        // ==========================================
+        let pressureCentersLayerGroup = L.layerGroup().addTo(map);
+        let pressureCentersVisible = initialPrefs.pressureCentersVisible;
+        let pressureCentersLoadedOnce = false;
+
+        function getPointLatLng(geometry) {
+            if (!geometry) return null;
+            if (geometry.type === "Point" && Array.isArray(geometry.coordinates) && geometry.coordinates.length >= 2) {
+                return [Number(geometry.coordinates[1]), Number(geometry.coordinates[0])];
+            }
+            if (geometry.type === "MultiPoint" && Array.isArray(geometry.coordinates) && geometry.coordinates.length > 0) {
+                const first = geometry.coordinates[0];
+                if (Array.isArray(first) && first.length >= 2) {
+                    return [Number(first[1]), Number(first[0])];
+                }
+            }
+            return null;
+        }
+
+        function classifyPressureCenter(props) {
+            if (!props) return null;
+            const raw = [props.feat, props.type, props.label, props.popupconte, props.name]
+                .filter(v => v !== undefined && v !== null)
+                .join(" ")
+                .toUpperCase();
+            if (/\bHIGH\b|^H\b|\bH\b/.test(raw)) return "H";
+            if (/\bLOW\b|^L\b|\bL\b/.test(raw)) return "L";
+            return null;
+        }
+
+        async function fetchPressureCenters() {
+            if (!pressureCentersVisible) return;
+            try {
+                const candidateLayers = [0, 1];
+                const collected = [];
+
+                for (const layerId of candidateLayers) {
+                    const url = `https://mapservices.weather.noaa.gov/vector/rest/services/outlooks/natl_fcst_wx_chart/MapServer/${layerId}/query?where=1%3D1&outFields=*&f=geojson`;
+                    const res = await fetch(url);
+                    if (!res.ok) continue;
+                    const geojson = await res.json();
+                    const feats = Array.isArray(geojson.features) ? geojson.features : [];
+                    feats.forEach(f => {
+                        const latLng = getPointLatLng(f.geometry);
+                        const kind = classifyPressureCenter(f.properties);
+                        if (latLng && kind) {
+                            collected.push({ feature: f, latLng, kind });
+                        }
+                    });
+                }
+
+                const tasks = collected.map(item => async () => {
+                    let mb = extractPressureMbFromProps(item.feature.properties);
+                    if (mb === null) {
+                        mb = await fetchPressureMbAtPoint(item.latLng[0], item.latLng[1]);
+                    }
+                    return { ...item, mb };
+                });
+
+                const enriched = await runWithConcurrency(tasks, 6, fn => fn());
+
+                pressureCentersLayerGroup.clearLayers();
+
+                enriched.forEach(({ latLng, kind, mb }) => {
+                    const isHigh = kind === "H";
+                    const title = isHigh ? "High Pressure Center (H)" : "Low Pressure Center (L)";
+                    const mbText = mb !== null ? `${mb} mb` : "Pressure N/A";
+
+                    const icon = L.divIcon({
+                        className: '',
+                        html:
+                            `<div class="pressure-center-badge">` +
+                            `<span class="pressure-center-letter ${isHigh ? 'high' : 'low'}">${kind}</span>` +
+                            `<span class="pressure-center-mb">${mbText}</span>` +
+                            `</div>`,
+                        iconSize: [54, 38],
+                        iconAnchor: [27, 19],
+                        popupAnchor: [0, -18]
+                    });
+
+                    const marker = L.marker(latLng, {
+                        icon,
+                        pane: 'pressurePane'
+                    });
+
+                    marker.bindTooltip(`${title} • ${mbText}`, { direction: 'top' });
+                    marker.bindPopup(
+                        `<div class="alert-popup">` +
+                        `<h3>${escapeHtml(title)}</h3>` +
+                        `<div class="meta">Source: NOAA / WPC Surface Analysis</div>` +
+                        `<p>Central Barometric Pressure: <strong>${escapeHtml(mbText)}</strong></p>` +
+                        `</div>`
+                    );
+
+                    pressureCentersLayerGroup.addLayer(marker);
+                });
+
+                pressureCentersLoadedOnce = true;
+            } catch (err) {
+                console.warn("Could not load High/Low pressure centers:", err);
+            }
+        }
+
+        function setPressureCentersVisible(visible, shouldSave = true) {
+            pressureCentersVisible = Boolean(visible);
+            const btn = document.getElementById('btn-pressure-toggle');
+            const checkbox = document.getElementById('settings-pressure-checkbox');
+
+            if (checkbox) checkbox.checked = pressureCentersVisible;
+
+            if (pressureCentersVisible) {
+                if (!map.hasLayer(pressureCentersLayerGroup)) {
+                    map.addLayer(pressureCentersLayerGroup);
+                }
+                if (btn) {
+                    btn.textContent = "H/L Centers: ON";
+                    btn.classList.add('pressure-active');
+                }
+                if (!pressureCentersLoadedOnce) {
+                    fetchPressureCenters();
+                }
+            } else {
+                map.removeLayer(pressureCentersLayerGroup);
+                if (btn) {
+                    btn.textContent = "H/L Centers: OFF";
+                    btn.classList.remove('pressure-active');
+                }
+            }
+
+            if (shouldSave) {
+                savePreferences({ pressureCentersVisible });
+            }
+        }
+
+        function togglePressureCenters() {
+            setPressureCentersVisible(!pressureCentersVisible, true);
         }
 
         // ==========================================
@@ -1552,10 +1889,12 @@
         }
 
         // ==========================================
-        // VIEWER LOCATION PIN (GPS & MANUAL DROP)
+        // VIEWER LOCATION PIN & LIVE SURFACE WEATHER
         // ==========================================
         let viewerMarker = null;
         let isDropPinMode = false;
+        let latestPinWeather = null;
+        let pinWeatherRequestId = 0;
 
         const viewerPinIcon = L.divIcon({
             className: '',
@@ -1565,11 +1904,110 @@
             popupAnchor: [0, -10]
         });
 
+        function degreesToCardinal(deg) {
+            if (typeof deg !== "number" || !Number.isFinite(deg)) return "";
+            const dirs = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"];
+            const idx = Math.round(((deg % 360) + 360) % 360 / 22.5) % 16;
+            return dirs[idx];
+        }
+
         function calculateDistanceMiles(lat, lng) {
             const site = RADAR_SITES[currentStation];
             if (!site) return null;
             const meters = map.distance([lat, lng], site.coords);
             return meters / MILES_TO_METERS;
+        }
+
+        function renderPinWeatherSummaryHtml(forPopup = false) {
+            if (!pinWeatherVisible) return "";
+            if (!latestPinWeather) {
+                return `<br><span style="color:#9ca3af;">Surface Wx: Loading...</span>`;
+            }
+            if (latestPinWeather.error) {
+                return `<br><span style="color:#9ca3af;">Surface Wx: Unavailable</span>`;
+            }
+            const { tempF, dewPointF, pressureMb, windMph, windDir } = latestPinWeather;
+            if (forPopup) {
+                return (
+                    `<div style="margin-top:6px; padding-top:6px; border-top:1px solid #333; font-size:0.78rem; line-height:1.45;">` +
+                    `<strong>Temp / Dew Point:</strong> ${tempF}&deg;F / ${dewPointF}&deg;F<br>` +
+                    `<strong>Barometric Pressure:</strong> ${pressureMb} mb<br>` +
+                    `<strong>Wind:</strong> ${windDir} ${windMph} mph` +
+                    `</div>`
+                );
+            }
+            return (
+                `<br>Temp / Dew Pt: <strong>${tempF}&deg;F / ${dewPointF}&deg;F</strong>` +
+                `<br>Pressure: <strong>${pressureMb} mb</strong> &bull; Wind: <strong>${windDir} ${windMph} mph</strong>`
+            );
+        }
+
+        async function fetchViewerPinWeather(lat, lng) {
+            if (!pinWeatherVisible || !viewerMarker) return;
+            const reqId = ++pinWeatherRequestId;
+            latestPinWeather = null;
+            updatePinDistanceDisplay(lat, lng, savedPinLabel);
+
+            try {
+                const url =
+                    `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(4)}&longitude=${lng.toFixed(4)}` +
+                    `&current=temperature_2m,dew_point_2m,pressure_msl,surface_pressure,wind_speed_10m,wind_direction_10m` +
+                    `&temperature_unit=fahrenheit&wind_speed_unit=mph`;
+                const res = await fetch(url);
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const data = await res.json();
+                if (reqId !== pinWeatherRequestId) return;
+
+                const cur = data && data.current ? data.current : {};
+                const rawPressure = typeof cur.pressure_msl === "number" ? cur.pressure_msl : cur.surface_pressure;
+
+                latestPinWeather = {
+                    tempF: typeof cur.temperature_2m === "number" ? Math.round(cur.temperature_2m) : "N/A",
+                    dewPointF: typeof cur.dew_point_2m === "number" ? Math.round(cur.dew_point_2m) : "N/A",
+                    pressureMb: typeof rawPressure === "number" ? Math.round(rawPressure) : "N/A",
+                    windMph: typeof cur.wind_speed_10m === "number" ? Math.round(cur.wind_speed_10m) : "N/A",
+                    windDir: typeof cur.wind_direction_10m === "number" ? degreesToCardinal(cur.wind_direction_10m) : ""
+                };
+            } catch (err) {
+                if (reqId !== pinWeatherRequestId) return;
+                latestPinWeather = { error: true };
+                console.warn("Could not fetch viewer pin weather:", err);
+            }
+
+            if (viewerMarker) {
+                const pos = viewerMarker.getLatLng();
+                updatePinDistanceDisplay(pos.lat, pos.lng, savedPinLabel);
+            }
+        }
+
+        function setPinWeatherVisible(visible, shouldSave = true) {
+            pinWeatherVisible = Boolean(visible);
+            const btn = document.getElementById('btn-pin-wx-toggle');
+            const checkbox = document.getElementById('settings-pin-wx-checkbox');
+
+            if (checkbox) checkbox.checked = pinWeatherVisible;
+
+            if (btn) {
+                btn.textContent = pinWeatherVisible ? "Pin Weather: ON" : "Pin Weather: OFF";
+                btn.classList.toggle('pinwx-active', pinWeatherVisible);
+            }
+
+            if (viewerMarker) {
+                const pos = viewerMarker.getLatLng();
+                if (pinWeatherVisible) {
+                    fetchViewerPinWeather(pos.lat, pos.lng);
+                } else {
+                    updatePinDistanceDisplay(pos.lat, pos.lng, savedPinLabel);
+                }
+            }
+
+            if (shouldSave) {
+                savePreferences({ pinWeatherVisible });
+            }
+        }
+
+        function togglePinWeather() {
+            setPinWeatherVisible(!pinWeatherVisible, true);
         }
 
         function updatePinDistanceDisplay(lat, lng, labelText) {
@@ -1579,14 +2017,16 @@
             const activeTitle = labelText || savedPinLabel || "Viewer Location";
 
             document.getElementById('viewer-location-status').innerHTML =
-                `Pin: ${formattedCoords}<br>Distance to ${currentStation}: <strong>${milesText}</strong>`;
+                `Pin: ${formattedCoords}<br>Distance to ${currentStation}: <strong>${milesText}</strong>` +
+                renderPinWeatherSummaryHtml(false);
 
             if (viewerMarker) {
                 viewerMarker.setPopupContent(
                     `<strong>${activeTitle}</strong><br>` +
                     `Lat/Lng: ${formattedCoords}<br>` +
-                    `Distance to ${currentStation}: <strong>${milesText}</strong><br>` +
-                    `<small>Drag pin to adjust</small>`
+                    `Distance to ${currentStation}: <strong>${milesText}</strong>` +
+                    renderPinWeatherSummaryHtml(true) +
+                    `<div style="margin-top:4px;"><small>Drag pin to adjust</small></div>`
                 );
             }
         }
@@ -1615,7 +2055,8 @@
                 const nearestMiles = (shortestMeters / MILES_TO_METERS).toFixed(1);
                 statusEl.innerHTML =
                     `Pin: ${pinLatLng.lat.toFixed(4)}, ${pinLatLng.lng.toFixed(4)}<br>` +
-                    `Nearest: <strong>${nearestSite.id}</strong> (${nearestMiles} mi)`;
+                    `Nearest: <strong>${nearestSite.id}</strong> (${nearestMiles} mi)` +
+                    renderPinWeatherSummaryHtml(false);
             }
         }
 
@@ -1639,9 +2080,16 @@
                 viewerMarker.openPopup();
             }
 
+            if (pinWeatherVisible) {
+                fetchViewerPinWeather(lat, lng);
+            }
+
             viewerMarker.on('dragend', function (e) {
                 const pos = e.target.getLatLng();
                 updatePinDistanceDisplay(pos.lat, pos.lng, savedPinLabel);
+                if (pinWeatherVisible) {
+                    fetchViewerPinWeather(pos.lat, pos.lng);
+                }
                 savePreferences({
                     pin: { lat: pos.lat, lng: pos.lng, label: savedPinLabel }
                 });
@@ -1710,6 +2158,7 @@
             if (isDropPinMode) {
                 toggleDropPinMode();
             }
+            latestPinWeather = null;
             savedPinLabel = "Viewer Location";
             document.getElementById('viewer-location-status').textContent = "No viewer pin placed on map.";
             savePreferences({ pin: null });
@@ -2063,6 +2512,7 @@
             const controlsEl = document.getElementById('radar-controls');
             const attrEl = document.getElementById('rv-attr');
             const alertsPanel = document.getElementById('alerts-panel');
+            const frontsLegend = document.getElementById('fronts-legend-panel');
             const nwsEl = document.getElementById('nws-container');
             const btnInt = document.getElementById('btn-interactive');
             const btnNws = document.getElementById('btn-nws');
@@ -2075,12 +2525,14 @@
                 btnInt.classList.add('active');
                 btnNws.classList.remove('active');
                 setAlertsPanelVisible(alertsPanelVisible, false);
+                setFrontsLegendVisible(frontsLegendVisible, false);
                 map.invalidateSize();
             } else {
                 mapEl.style.display = 'none';
                 controlsEl.style.display = 'none';
                 attrEl.style.display = 'none';
                 alertsPanel.classList.add('closed');
+                frontsLegend.classList.add('closed');
                 nwsEl.style.display = 'flex';
                 btnInt.classList.remove('active');
                 btnNws.classList.add('active');
@@ -2097,11 +2549,19 @@
             fetchRadarData();
             fetchNWSAlerts();
             if (frontsVisible) fetchWeatherFronts();
+            if (pressureCentersVisible) fetchPressureCenters();
+            if (pinWeatherVisible && viewerMarker) {
+                const pos = viewerMarker.getLatLng();
+                fetchViewerPinWeather(pos.lat, pos.lng);
+            }
         }
 
-        // Restore saved preferences, range rings, fronts & dropped pin, then load radar & alerts
+        // Restore saved preferences, range rings, fronts, H/L centers & dropped pin, then load radar & alerts
         setRangeRingsVisible(rangeRingsVisible, false);
         setFrontsVisible(frontsVisible, false);
+        setPressureCentersVisible(pressureCentersVisible, false);
+        setFrontsLegendVisible(frontsLegendVisible, false);
+        setPinWeatherVisible(pinWeatherVisible, false);
         setAlertsPanelVisible(alertsPanelVisible, false);
         if (initialPrefs.pin) {
             placeViewerPin(initialPrefs.pin.lat, initialPrefs.pin.lng, initialPrefs.pin.label, false, false);
@@ -2109,9 +2569,16 @@
         }
         refreshNWS();
         refreshAll();
-        setInterval(fetchRadarData, 5 * 60 * 1000);       // Refresh radar every 5 mins
-        setInterval(fetchNWSAlerts, 2 * 60 * 1000);       // Refresh NWS alerts every 2 mins
-        setInterval(fetchWeatherFronts, 15 * 60 * 1000);  // Refresh fronts every 15 mins
+        setInterval(fetchRadarData, 5 * 60 * 1000);          // Refresh radar every 5 mins
+        setInterval(fetchNWSAlerts, 2 * 60 * 1000);          // Refresh NWS alerts every 2 mins
+        setInterval(fetchWeatherFronts, 15 * 60 * 1000);     // Refresh fronts every 15 mins
+        setInterval(fetchPressureCenters, 15 * 60 * 1000);   // Refresh H/L centers every 15 mins
+        setInterval(() => {
+            if (pinWeatherVisible && viewerMarker) {
+                const pos = viewerMarker.getLatLng();
+                fetchViewerPinWeather(pos.lat, pos.lng);
+            }
+        }, 10 * 60 * 1000);                                  // Refresh pin weather every 10 mins
     </script>
 </body>
 </html>
