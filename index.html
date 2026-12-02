@@ -3,7 +3,6 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta http-equiv="refresh" content="300">
     <meta name="theme-color" content="#1e1e24">
     <title>Live Doppler Radar & NWS Alerts</title>
     <link id="pwa-manifest-link" rel="manifest" href="">
@@ -1022,12 +1021,12 @@
         </div>
 
         <div class="attribution" id="rv-attr">
-            Radar: <a href="https://www.rainviewer.com/" target="_blank">RainViewer</a> &bull; Alerts &amp; Tropics: <a href="https://www.nhc.noaa.gov/" target="_blank">NWS / NHC</a>
+            Radar: <a href="https://www.rainviewer.com/" target="_blank">RainViewer</a> / <a href="https://mesonet.agron.iastate.edu/" target="_blank">IEM NEXRAD</a> &bull; Alerts &amp; Tropics: <a href="https://www.nhc.noaa.gov/" target="_blank">NWS / NHC</a>
         </div>
 
         <!-- Static NWS GIF Fallback/Alternative -->
         <div id="nws-container">
-            <img id="nws-gif" src="https://radar.weather.gov/ridge/standard/KJAX_loop.gif" alt="NWS Doppler Radar Loop">
+            <img id="nws-gif" src="https://radar.weather.gov/ridge/standard/KJAX_loop.gif" alt="NWS Doppler Radar Loop" onerror="handleNwsGifError()">
             <p style="margin-top: 10px; font-size: 0.85rem; color: #aaa;">
                 Source: National Weather Service (<span id="nws-station-label">Station KJAX</span>) &bull; 
                 <a href="#" onclick="refreshNWS()" style="color: #4da6ff;">Refresh Image</a>
@@ -2924,12 +2923,13 @@
         }
 
         function escapeHtml(str) {
-            if (!str) return "";
-            return str
+            if (str === null || str === undefined) return "";
+            return String(str)
                 .replace(/&/g, "&amp;")
                 .replace(/</g, "&lt;")
                 .replace(/>/g, "&gt;")
-                .replace(/"/g, "&quot;");
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;");
         }
 
         function parseZoneUrl(zoneUrl) {
@@ -3136,7 +3136,7 @@
         }
 
         // ==========================================
-        // RAINVIEWER RADAR ANIMATION & SLIDERS
+        // RADAR ANIMATION (RAINVIEWER + IEM NEXRAD FALLBACK) & SLIDERS
         // ==========================================
         let apiData = {};
         let radarFrames = [];
@@ -3146,6 +3146,7 @@
         let animationTimer = null;
         let radarOpacity = 0.75;
         let playbackIntervalMs = 600;
+        let radarSourceMode = "rainviewer";
 
         function setRadarOpacity(percentValue) {
             const parsed = Number(percentValue);
@@ -3166,33 +3167,112 @@
             }
         }
 
-        async function fetchRadarData() {
-            try {
-                const response = await fetch('https://api.rainviewer.com/public/weather-maps.json');
-                apiData = await response.json();
-                
-                Object.values(radarLayers).forEach(layer => map.removeLayer(layer));
-                radarLayers = {};
+        function clearRadarLayers() {
+            Object.values(radarLayers).forEach(layer => {
+                if (map.hasLayer(layer)) {
+                    map.removeLayer(layer);
+                }
+            });
+            radarLayers = {};
+        }
 
-                radarFrames = apiData.radar.past;
-                
+        function loadIemNexradFallback() {
+            // Iowa Environmental Mesonet (IEM) US NEXRAD Base Reflectivity mosaic time-stepped tiles
+            // Provides animated 5-minute US NEXRAD frames up to zoom 12+ with no rate-limit issues
+            const stepOffsetsMinutes = [50, 45, 40, 35, 30, 25, 20, 15, 10, 5, 0];
+            const nowSec = Math.floor(Date.now() / 1000);
+            const roundedNowSec = nowSec - (nowSec % 300);
+
+            clearRadarLayers();
+            radarSourceMode = "iem";
+            radarFrames = stepOffsetsMinutes.map((minsAgo) => {
+                const layerSuffix = minsAgo === 0 ? "nexrad-n0q-900913" : `nexrad-n0q-900913-m${String(minsAgo).padStart(2, '0')}m`;
+                return {
+                    time: roundedNowSec - minsAgo * 60,
+                    layerName: layerSuffix
+                };
+            });
+
+            radarFrames.forEach((frame, index) => {
+                const tileUrl = `https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/${frame.layerName}/{z}/{x}/{y}.png`;
+                const layer = L.tileLayer(tileUrl, {
+                    opacity: 0,
+                    maxNativeZoom: 12,
+                    zIndex: 20,
+                    crossOrigin: true
+                });
+                layer.addTo(map);
+                radarLayers[index] = layer;
+            });
+
+            currentIndex = radarFrames.length - 1;
+            showFrame(currentIndex);
+            if (isPlaying) startAnimation();
+        }
+
+        async function fetchRadarData() {
+            const tsEl = document.getElementById('timestamp');
+            try {
+                const response = await fetch('https://api.rainviewer.com/public/weather-maps.json', {
+                    cache: 'no-store'
+                });
+                if (!response.ok) {
+                    throw new Error(`RainViewer JSON HTTP ${response.status}`);
+                }
+                apiData = await response.json();
+
+                const pastFrames = apiData && apiData.radar && Array.isArray(apiData.radar.past)
+                    ? apiData.radar.past
+                    : [];
+
+                if (!apiData || !apiData.host || pastFrames.length === 0) {
+                    throw new Error("RainViewer returned no past radar frames");
+                }
+
+                clearRadarLayers();
+                radarSourceMode = "rainviewer";
+                radarFrames = pastFrames;
+
+                let tileErrorCount = 0;
+                let fallbackTriggered = false;
+
                 radarFrames.forEach((frame, index) => {
+                    // RainViewer 2026 free tier caps native radar zoom at 7;
+                    // 512px tiles with zoomOffset -1 map view zoom 8 to native zoom 7.
                     const tileUrl = `${apiData.host}${frame.path}/512/{z}/{x}/{y}/2/1_1.png`;
-                    radarLayers[index] = L.tileLayer(tileUrl, {
+                    const layer = L.tileLayer(tileUrl, {
                         tileSize: 512,
                         zoomOffset: -1,
                         opacity: 0,
                         maxNativeZoom: 7,
-                        zIndex: 10
-                    }).addTo(map);
+                        zIndex: 20,
+                        crossOrigin: true
+                    });
+
+                    layer.on('tileerror', (e) => {
+                        tileErrorCount++;
+                        if (!fallbackTriggered && tileErrorCount >= 4) {
+                            fallbackTriggered = true;
+                            console.warn("RainViewer tiles failing (rate limit or zoom cap); switching to IEM US NEXRAD mosaic.", e?.tile?.src);
+                            loadIemNexradFallback();
+                        }
+                    });
+
+                    layer.addTo(map);
+                    radarLayers[index] = layer;
                 });
 
                 currentIndex = radarFrames.length - 1;
                 showFrame(currentIndex);
                 if (isPlaying) startAnimation();
             } catch (err) {
-                document.getElementById('timestamp').innerText = "Error";
-                console.error("Failed to fetch radar data:", err);
+                console.warn("RainViewer unavailable, falling back to IEM US NEXRAD mosaic:", err);
+                try {
+                    loadIemNexradFallback();
+                } catch (fallbackErr) {
+                    if (tsEl) tsEl.innerText = "Radar Offline";
+                    console.error("Failed to load fallback radar data:", fallbackErr);
+                }
             }
         }
 
@@ -3209,7 +3289,8 @@
                 minute: '2-digit',
                 timeZoneName: 'short'
             });
-            document.getElementById('timestamp').innerText = timeString;
+            const suffix = radarSourceMode === "iem" ? " (NEXRAD)" : "";
+            document.getElementById('timestamp').innerText = `${timeString}${suffix}`;
         }
 
         function nextFrame() {
@@ -3283,8 +3364,18 @@
             }
         }
 
+        function handleNwsGifError() {
+            const img = document.getElementById('nws-gif');
+            if (img && !img.dataset.triedLite) {
+                img.dataset.triedLite = "1";
+                img.src = `https://radar.weather.gov/ridge/lite/${currentStation}_loop.gif?t=${Date.now()}`;
+            }
+        }
+
         function refreshNWS() {
             const img = document.getElementById('nws-gif');
+            if (!img) return;
+            delete img.dataset.triedLite;
             img.src = `https://radar.weather.gov/ridge/standard/${currentStation}_loop.gif?t=${new Date().getTime()}`;
         }
 
